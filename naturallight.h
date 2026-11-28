@@ -231,6 +231,9 @@ namespace NaturalLight {
 		// Inward pools: the step from the opening into the room.
 		int inward_nx = 0;
 		int inward_ny = 0;
+		// Light rising through an opening that reaches above the source room's ceiling (a raised portcullis's slot):
+		// it lights only the opening's own parts on the deck's storey, nothing beyond.
+		bool parts_only = false;
 	};
 
 	bool Light_spill_upward(const Light_spill& s, int light_tz);
@@ -281,7 +284,7 @@ namespace NaturalLight {
 	void Build_spill_shadow_grid(
 			const Tile_coord& start, int rt, std::vector<unsigned char>& lit, bool light_walls = true,
 			std::vector<unsigned char>* ring = nullptr, int cone_dx = 0, int cone_dy = 0, int cone_mouth = 0,
-			std::vector<Light_spill>* arrivals = nullptr);
+			std::vector<Light_spill>* arrivals = nullptr, bool pool = false);
 
 	int  Light_grid_rt(int radius);
 	int  Light_screen_reach(Game_object* light_obj, int brightness);
@@ -358,8 +361,10 @@ namespace NaturalLight {
 		// the light passed through the floor dimmed: tiles nearer the lamp are brighter, not those nearer the
 		// spill's landing tile beyond the opening.
 		bool from_source = false;
-		int  source_dx   = 0;
-		int  source_dy   = 0;
+		// Lights only the window parts around openings of its storey (Light_spill::parts_only).
+		bool window_parts = false;
+		int  source_dx    = 0;
+		int  source_dy    = 0;
 		// An inward pool (light in through an opening): from_source brightness, confined to a circle of the
 		// spill's own radius around the opening (its pool shape), soft over the last tiles.
 		bool pool_shape = false;
@@ -462,6 +467,8 @@ namespace NaturalLight {
 		std::vector<unsigned char> light_tier_mov_cov[3];
 		std::vector<TileRect>      light_tier_mov_bounds[3];
 		uint64_t                   light_tier_mov_sig[3] = {0, 0, 0};
+		// Full re-splat countdown after the moving set changes, as light_tier_resample for the static one.
+		int light_tier_mov_resample[3] = {0, 0, 0};
 		// World pixel of the screen origin when the moving coverage was splatted.
 		int light_tier_mov_ox[3] = {0, 0, 0};
 		int light_tier_mov_oy[3] = {0, 0, 0};

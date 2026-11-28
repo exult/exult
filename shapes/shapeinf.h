@@ -689,6 +689,10 @@ public:
 	void                     clear_light_info();
 	void                     add_light_info(Light_info& add);
 	int                      get_object_light(int frame) const;
+	// The light_data entry's optional fields for `frame` (defaults without one).
+	bool is_natural_light_only(int frame) const;
+	int  get_light_palette(int frame) const;
+	bool lights_whole_shape(int frame) const;
 
 	bool has_light_passes_info() const;
 

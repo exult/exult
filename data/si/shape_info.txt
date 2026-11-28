@@ -486,15 +486,22 @@
 #	How bright a given light source is.
 #
 #	Format
-#		:shapenum/frame/brightness
+#		:shapenum/frame/brightness[/natural/palette/whole]
 #
 #	If frame is -1, this entry will be used for all unlisted frames.
 #	The default brightness is zero. A candle is worth 1.
 #
+#	Optional, trailing fields may be left out:
+#	natural: 1 = gives off light only with natural light on; 0 (default) = always.
+#	palette: with natural light, the palette to light with (0-12, the PALETTE_*
+#		values in palette.h); -1 (default) = as now.
+#	whole: 1 = with natural light, every tile of the shape gives off light, not
+#		just its anchor; 0 (default) = the anchor only.
+#
 #	Light
 #
-:198/-1/3
-
+:198/-1/3/0/-1/1
+:440/-1/3/0/-1/1
 #		Fire. Has clandle-light strength in originals.
 #
 :289/-1/7
@@ -564,129 +571,129 @@
 #
 :1013/-1/5
 
-#		not original light sources:
+#		not original light sources, only lit with natural light:
 
 #		Flame thrower trap.
-:159/1/3
-:159/2/3
-:159/3/7
-:159/4/5
-:159/5/5
-:159/6/5
-:159/7/5
-:159/8/5
-:159/9/5
-:159/10/5
-:159/11/5
-:159/12/7
-:159/13/3
-:159/14/3
-:159/15/3
+:159/1/3/1
+:159/2/3/1
+:159/3/7/1
+:159/4/5/1
+:159/5/5/1
+:159/6/5/1
+:159/7/5/1
+:159/8/5/1
+:159/9/5/1
+:159/10/5/1
+:159/11/5/1
+:159/12/7/1
+:159/13/3/1
+:159/14/3/1
+:159/15/3/1
 
 #		Laboratory Burner. Unlit burner (frame 0) shouldn't emit light.
 :307/0/0
 
 #		Phoenix egg.
 #
-:649/1/3
+:649/1/3/1
 
 #		Stove.
 #
-:664/1/2
+:664/1/2/1
 
 #		Baking hearth.
 #
-:831/-1/2
+:831/-1/2/1
 
 #		Moongate.
 #
-:864/-1/3
+:864/-1/3/1
 
 #		Magic locks on doors (light sources in U6).
 #
-:270/3/1
-:270/7/1
-:270/11/1
-:270/15/1
-:270/19/1
-:270/23/1
-:376/3/1
-:376/7/1
-:376/11/1
-:376/15/1
-:376/19/1
-:376/23/1
-:432/3/1
-:432/7/1
-:432/11/1
-:432/15/1
-:433/3/1
-:433/7/1
-:433/11/1
-:433/15/1
+:270/3/1/1
+:270/7/1/1
+:270/11/1/1
+:270/15/1/1
+:270/19/1/1
+:270/23/1/1
+:376/3/1/1
+:376/7/1/1
+:376/11/1/1
+:376/15/1/1
+:376/19/1/1
+:376/23/1/1
+:432/3/1/1
+:432/7/1/1
+:432/11/1/1
+:432/15/1/1
+:433/3/1/1
+:433/7/1/1
+:433/11/1/1
+:433/15/1/1
 
 #		Ignite spell shape.
 #
-:280/-1/1
-:397/-1/1
+:280/-1/1/1
+:397/-1/1/1
 
 #		Wall of light.
-:380/2/1
-:380/3/2
-:380/4/3
-:380/5/4
-:380/6/5
-:380/7/5
-:380/8/5
-:380/9/5
-:473/2/1
-:473/3/2
-:473/4/3
-:473/5/4
-:473/6/5
-:473/7/5
-:473/8/5
-:473/9/5
-:475/2/1
-:475/3/2
-:475/4/3
-:475/5/4
-:475/6/5
-:475/7/5
-:475/8/5
-:615/2/1
-:615/3/2
-:615/4/3
-:615/5/4
-:615/6/5
-:615/7/5
-:615/8/5
-:615/9/5
+:380/2/1/1
+:380/3/2/1
+:380/4/3/1
+:380/5/4/1
+:380/6/5/1
+:380/7/5/1
+:380/8/5/1
+:380/9/5/1
+:473/2/1/1
+:473/3/2/1
+:473/4/3/1
+:473/5/4/1
+:473/6/5/1
+:473/7/5/1
+:473/8/5/1
+:473/9/5/1
+:475/2/1/1
+:475/3/2/1
+:475/4/3/1
+:475/5/4/1
+:475/6/5/1
+:475/7/5/1
+:475/8/5/1
+:615/2/1/1
+:615/3/2/1
+:615/4/3/1
+:615/5/4/1
+:615/6/5/1
+:615/7/5/1
+:615/8/5/1
+:615/9/5/1
 
 #		Glimmer spell shape.
 #
-:566/-1/5
+:566/-1/5/1
 
 #		Firedoom type spell shape.
 #
-:676/-1/3
+:676/-1/3/1
 
 #		Lightning spell shape.
 #
-:731/-1/1
-:807/-1/1
+:731/-1/1/1
+:807/-1/1/1
 
 #		Fire bolt shape.
 #
-:856/-1/3
+:856/-1/3/1
 
 #		Dragon breath spell shape.
 #
-:857/-1/8
+:857/-1/8/1
 
 #		Casting frames.
 #
-:859/-1/2
+:859/-1/2/1
 %%endsection
 
 %%section warmth_data

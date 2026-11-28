@@ -722,7 +722,18 @@ void Light_info::write(
 	out << ":";
 	WriteInt(out, shapenum);
 	WriteInt(out, frame < 0 ? -1 : (frame & 0xff));
-	WriteInt(out, is_invalid() ? 0 : light, true);
+	// The optional fields only as far as the last one set.
+	const int extras = whole_shape ? 3 : palette >= 0 ? 2 : natural_only ? 1 : 0;
+	WriteInt(out, is_invalid() ? 0 : light, extras == 0);
+	if (extras >= 1) {
+		WriteInt(out, natural_only ? 1 : 0, extras == 1);
+	}
+	if (extras >= 2) {
+		WriteInt(out, static_cast<int>(palette), extras == 2);
+	}
+	if (extras >= 3) {
+		WriteInt(out, 1, true);
+	}
 }
 
 void Warmth_info::write(

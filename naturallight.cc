@@ -270,7 +270,8 @@ namespace {
 
 	// Is a solid's top a stair's step up from the floor at `floor_z`: walking down from it, one lift per tile
 	// (the walking rise), reaches that floor.  Flat runs only on the steps below the top: a wall the stair
-	// leads onto continues the top level and is no step.
+	// leads onto continues the top level and is no step.  Each rise continues the move before it: the wall
+	// beside a stair's upper steps is reached from them sideways, and is no step either.
 	bool Light_step_from_floor(Game_map* gmap, Game_object* obj, int floor_z) {
 		const int top = obj->get_lift() + Fast_info(obj->get_shapenum()).get_3d_height();
 		if (top <= floor_z || top - floor_z > 2 * 5) {
@@ -296,19 +297,43 @@ namespace {
             }
             return l;
 		};
-		std::vector<unsigned char>       seen(static_cast<size_t>(w) * h, 0);
-		std::vector<std::pair<int, int>> queue;
+		// A walk state is a tile and the direction of the move onto it (0-3; 4 for the top's own tiles).
+		constexpr int                   Dirs = 5;
+		std::vector<unsigned char>      seen(static_cast<size_t>(w) * h * Dirs, 0);
+		std::vector<std::array<int, 3>> queue;
 		for (int by = reach; by < reach + fp.h; ++by) {
 			for (int bx = reach; bx < reach + fp.w; ++bx) {
 				if (level_at(bx, by) == top) {
-					seen[static_cast<size_t>(by) * w + bx] = 1;
-					queue.emplace_back(bx, by);
+					seen[(static_cast<size_t>(by) * w + bx) * Dirs + 4] = 1;
+					queue.push_back({bx, by, 4});
 				}
 			}
 		}
+		// A step several pieces wide is one step: the top spreads over the same piece set beside it at the same lift.
+		auto same_piece_at = [&](int bx, int by) {
+			const int tx = Light_tile_norm(x0 + bx);
+			const int ty = Light_tile_norm(y0 + by);
+			for (int dcy = 0; dcy < 2; ++dcy) {
+				for (int dcx = 0; dcx < 2; ++dcx) {
+					Map_chunk* const ch = gmap->get_chunk_safely(
+							(tx / c_tiles_per_chunk + dcx) % c_num_chunks, (ty / c_tiles_per_chunk + dcy) % c_num_chunks);
+					if (ch == nullptr) {
+						continue;
+					}
+					Object_iterator it(ch->get_objects());
+					Game_object*    o;
+					while ((o = it.get_next()) != nullptr) {
+						if (o->get_shapenum() == obj->get_shapenum() && o->get_lift() == obj->get_lift()
+							&& o->get_footprint().has_world_point(tx, ty)) {
+							return true;
+						}
+					}
+				}
+			}
+			return false;
+		};
 		for (size_t qi = 0; qi < queue.size(); ++qi) {
-			const auto [cx, cy] = queue[qi];
-			const int cur       = level_at(cx, cy);
+			const auto [cx, cy, cd] = queue[qi];
 			for (const auto& [dx, dy] : {
 						 std::pair{-1,  0},
                          std::pair{ 1,  0},
@@ -317,18 +342,38 @@ namespace {
             }) {
 				const int nx = cx + dx;
 				const int ny = cy + dy;
-				if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[static_cast<size_t>(ny) * w + nx] != 0) {
+				if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[(static_cast<size_t>(ny) * w + nx) * Dirs + 4] != 0
+					|| level_at(nx, ny) != top || !same_piece_at(nx, ny)) {
+					continue;
+				}
+				seen[(static_cast<size_t>(ny) * w + nx) * Dirs + 4] = 1;
+				queue.push_back({nx, ny, 4});
+			}
+		}
+		constexpr std::array<std::pair<int, int>, 4> steps{
+				{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}
+        };
+		for (size_t qi = 0; qi < queue.size(); ++qi) {
+			const auto [cx, cy, cd] = queue[qi];
+			const int cur           = level_at(cx, cy);
+			for (int d = 0; d < 4; ++d) {
+				const int nx = cx + steps[d].first;
+				const int ny = cy + steps[d].second;
+				if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[(static_cast<size_t>(ny) * w + nx) * Dirs + d] != 0) {
 					continue;
 				}
 				const int nl = level_at(nx, ny);
 				if (nl != cur - 1 && (nl != cur || nl == top)) {
 					continue;
 				}
+				if (nl == cur - 1 && cd != 4 && cd != d) {
+					continue;
+				}
 				if (nl == floor_z) {
 					return true;
 				}
-				seen[static_cast<size_t>(ny) * w + nx] = 1;
-				queue.emplace_back(nx, ny);
+				seen[(static_cast<size_t>(ny) * w + nx) * Dirs + d] = 1;
+				queue.push_back({nx, ny, d});
 			}
 		}
 		return false;
@@ -693,6 +738,13 @@ namespace {
 					const TileRect fp           = obj->get_footprint();
 					int            blocks_sight = -1;    // Lazy: 1 architecture, 0 indoor furniture.
 					int            free_post    = -1;    // Lazy: 1 a compact piece no wall run continues into (a pillar).
+					int            step_piece   = -1;    // Lazy: 1 a stair's step (never a wall: an object like the steps).
+					auto           is_step      = [&] {
+                        if (step_piece < 0) {
+                            step_piece = Light_step_from_floor(gmap, obj, floor_z) ? 1 : 0;
+                        }
+                        return step_piece != 0;
+					};
 					// A post is part of a wall only where a run of it continues into the post: a longer piece beside it
 					// whose long side points at it (a corner post, a jamb beside a window).  A pillar standing against a
 					// wall touches the run's flank and stays an object.
@@ -790,19 +842,56 @@ namespace {
 							// stop the fan, shade the ground behind it and take ring arrivals on its
 							// face.  Only a roofless one blocks: indoors a big non-wall solid is
 							// furniture.
-							const bool compact = (fp.w <= 2 && fp.h <= 2) || [&] {
-								bool             roofed = false;
-								const Tile_coord ot     = obj->get_tile();
-								NaturalLight::Light_room_roof_z(gmap, ot.tx, ot.ty, ot.tz, &roofed);
-								return roofed;
-							}();
+							// A thin course at least a storey tall is masonry, not furniture, even under a roof (a tall
+							// hall's ground course, below its high roof, is no wall face).  So is a block at least three
+							// tiles thick both ways filling floor to roof (a gatehouse's thick wall): light passes neither
+							// over nor round it.  A stair's top step is neither.
+							const bool masonry = ((std::min(fp.w, fp.h) == 1 && info.get_3d_height() >= 5)
+												  || (std::min(fp.w, fp.h) >= 3 && shape_top >= local_roof))
+												 && !is_step();
+							const bool compact = (fp.w <= 2 && fp.h <= 2) || (!masonry && [&] {
+													 bool             roofed = false;
+													 const Tile_coord ot     = obj->get_tile();
+													 NaturalLight::Light_room_roof_z(gmap, ot.tx, ot.ty, ot.tz, &roofed);
+													 return roofed;
+												 }());
 							// A pillar standing free in a hall is no wall either: light passes round it, it casts no shadow.
 							const bool wall_face = compact && NaturalLight::Object_is_wall_face(obj);
-							if (compact && (!wall_face || free_standing())) {
-								// A wall face already judged free of any run (a pillar against a wall's flank) is no post.
-								if (!wall_face && lift <= floor_z && shape_top >= local_roof) {
+							// But a compact piece floor to roof with the roof over one side and open sky over the other
+							// is a building's outer wall line (a timber house's posts between its windows).  It may stand on
+							// the storey's floor slab: solid from the floor up to its base.  Not a stair's step beside its
+							// stairwell's hole.
+							const bool outer_post = compact && shape_top >= local_roof && [&] {
+								for (int z = floor_z; z < lift; ++z) {
+									if (!Light_occupied(ch, wtx % c_tiles_per_chunk, wty % c_tiles_per_chunk, z)
+										&& !floor_fills(ch, wtx, wty, z)) {
+										return false;
+									}
+								}
+								return true;
+							}() && [&] {
+								for (const auto& [dx, dy] : {
+											 std::pair{1, 0},
+                                             std::pair{0, 1}
+                                }) {
+									const bool a_roofed = Light_tile_roofed(gmap, wtx + dx, wty + dy);
+									const bool b_roofed = Light_tile_roofed(gmap, wtx - dx, wty - dy);
+									if (a_roofed != b_roofed) {
+										return true;
+									}
+								}
+								return false;
+							}() && !is_step();
+							if (compact && !outer_post && (!wall_face || free_standing() || is_step())) {
+								// A wall face already judged free of any run (a pillar against a wall's flank) is no post, nor
+								// is a stair's step beside the wall it climbs along.
+								if (!wall_face && lift <= floor_z && shape_top >= local_roof && !is_step()) {
 									posts.push_back({static_cast<size_t>(dgy) * side + dgx, lift, shape_top});
 								}
+								continue;
+							}
+							// A stair's step under open sky as well: the steps are objects, the stair no wall.
+							if (is_step()) {
 								continue;
 							}
 							if (lift > floor_z) {
@@ -1666,6 +1755,43 @@ namespace NaturalLight {
 		return std::min(roof_z, std::min(ns, ew));
 	}
 
+	// The roof of the room a light source floods.  Standing IN an opening (under a raised portcullis, on a sill) the
+	// light is in the rooms either side of it, not in the slot the opening hangs in: as Light_anchor_roof_z, an axis
+	// whose both neighbours are covered lower caps the roof.
+	static int Light_source_roof_z(Game_map* gmap, const Tile_coord& lt) {
+		const int roof_z     = Light_room_roof_z(gmap, lt.tx, lt.ty, lt.tz);
+		const int tx         = Light_tile_norm(lt.tx);
+		const int ty         = Light_tile_norm(lt.ty);
+		bool      in_opening = false;
+		for (int dcy = 0; dcy < 2 && !in_opening; ++dcy) {
+			for (int dcx = 0; dcx < 2 && !in_opening; ++dcx) {
+				Map_chunk* const ch = gmap->get_chunk_safely(
+						(tx / c_tiles_per_chunk + dcx) % c_num_chunks, (ty / c_tiles_per_chunk + dcy) % c_num_chunks);
+				if (ch == nullptr) {
+					continue;
+				}
+				Object_iterator it(ch->get_objects());
+				Game_object*    o;
+				while ((o = it.get_next()) != nullptr) {
+					if (o->get_lift() < roof_z && o->get_lift() + Fast_info(o->get_shapenum()).get_3d_height() > lt.tz
+						&& o->get_footprint().has_world_point(tx, ty) && Object_passes_light(o)) {
+						in_opening = true;
+						break;
+					}
+				}
+			}
+		}
+		if (!in_opening) {
+			return roof_z;
+		}
+		auto side_rz = [&](int dx, int dy) {
+			return Light_room_roof_z(gmap, lt.tx + dx, lt.ty + dy, lt.tz);
+		};
+		const int ns = std::max(side_rz(0, -1), side_rz(0, 1));
+		const int ew = std::max(side_rz(-1, 0), side_rz(1, 0));
+		return std::min(roof_z, std::min(ns, ew));
+	}
+
 	// The render skip as a ceiling: a skip set only by a lamp or a body over
 	// the viewer (a wall torch overhead) is lifted to the real ceiling.
 	int Viewer_ceiling_lift() {
@@ -1859,7 +1985,8 @@ namespace NaturalLight {
 	static void Flood_room_grid(
 			Game_map* gmap, const Tile_coord& lt, int rt, int roof_z, std::vector<unsigned char>& lit,
 			std::vector<Light_spill>* spills, bool light_walls = true, std::vector<unsigned char>* ring = nullptr, int cone_dx = 0,
-			int cone_dy = 0, bool source_under_roof = false, int cone_mouth = 0, std::vector<Light_spill>* arrivals = nullptr) {
+			int cone_dy = 0, bool source_under_roof = false, int cone_mouth = 0, std::vector<Light_spill>* arrivals = nullptr,
+			bool in_room = false, const TileRect* source_fp = nullptr) {
 		const int                  side = 2 * rt + 1;
 		std::vector<unsigned char> visited(static_cast<size_t>(side) * side, 0);
 		// Per-wall-cell FACE arrival distances (layout and flags: Ring in
@@ -2375,6 +2502,10 @@ namespace NaturalLight {
 		auto leaves_roof = [&](int gx, int gy, int nx, int ny) {
 			return roofed(gx, gy) && !roofed(nx, ny) && !roof_hole(nx, ny);
 		};
+		// An inward pool lights the room it came into: it does not go on out through the room's other openings.
+		auto pool_leaves = [&](int gx, int gy, int nx, int ny) {
+			return in_room && leaves_roof(gx, gy, nx, ny);
+		};
 		// LINE OF SIGHT from the fan's mouth.  The cone alone would let the
 		// fill walk through a passage and fan out again past its far end,
 		// lighting the passage walls' outer faces and walls beside the exit
@@ -2424,15 +2555,10 @@ namespace NaturalLight {
 		// cell -- crossed a roof boundary or passed a light-passes opening?
 		// Robust against eaves over walkways, unlike per-cell roofed-ness.
 		std::vector<unsigned char> esc(static_cast<size_t>(side) * side, start_roofed ? 0 : 1);
-		// A light standing IN an opening (a candle on the sill) is on both sides of it: the step back onto the
-		// roofed room side crosses nothing.  Only when the far side is open sky does the room side resolve.
+		// A light standing IN an opening (a candle on the sill, a torch under a raised portcullis) is on both sides
+		// of it: a step from it onto roofed floor crosses nothing, whichever side that is.  Only open sky is beyond.
 		auto inward_from_start = [&](int gx, int gy, int nx, int ny) {
-			if (gx != rt || gy != rt || !roofed(nx, ny)) {
-				return false;
-			}
-			const int ox = 2 * gx - nx;
-			const int oy = 2 * gy - ny;
-			return ox >= 0 && oy >= 0 && ox < side && oy < side && !roofed(ox, oy);
+			return gx == rt && gy == rt && roofed(nx, ny);
 		};
 		auto exits_through = [&](int gx, int gy, int nx, int ny) {
 			return passes_through(gx, gy) && !inward_from_start(gx, gy, nx, ny);
@@ -2507,6 +2633,26 @@ namespace NaturalLight {
 			lit[static_cast<size_t>(rt) * side + rt]     = 1;    // Distance 0.
 			visited[static_cast<size_t>(rt) * side + rt] = 1;
 			queue.emplace_back(rt, rt);
+			// A light giving off light over its whole shape (a fire's bed reaching under a door) glows on every
+			// tile it covers, on either side of what stands on it.
+			if (source_fp != nullptr) {
+				for (int fy = 0; fy < source_fp->h; ++fy) {
+					for (int fx = 0; fx < source_fp->w; ++fx) {
+						const int sx = rt + Tile_coord::delta(lt.tx, source_fp->x + fx);
+						const int sy = rt + Tile_coord::delta(lt.ty, source_fp->y + fy);
+						if (sx < 0 || sy < 0 || sx >= side || sy >= side || tall(sx, sy)) {
+							continue;
+						}
+						const size_t si = static_cast<size_t>(sy) * side + sx;
+						if (visited[si] != 0) {
+							continue;
+						}
+						lit[si]     = 1;
+						visited[si] = 1;
+						queue.emplace_back(sx, sy);
+					}
+				}
+			}
 			// A spill's whole MOUTH starts at the apex's distance: a wide opening lights end to end,
 			// not fading from its middle tile.  Positive mouth side is (cdy, -cdx) (cf. Cone_perp).
 			if ((cone_dx != 0 || cone_dy != 0) && cone_mouth != 0) {
@@ -2594,6 +2740,20 @@ namespace NaturalLight {
             }
             const int dx = nx - gx;
             const int dy = ny - gy;
+            // A gate passage, not a room: straight on, the roof ends in open sky again before any wall (the light
+            // runs through the gatehouse past its raised portcullis).
+            if ((dx == 0) != (dy == 0)) {
+                for (int k = 1; k <= 4; ++k) {
+                    const int px = nx + dx * k;
+                    const int py = ny + dy * k;
+                    if (px < 0 || py < 0 || px >= side || py >= side || tall(px, py)) {
+                        break;
+                    }
+                    if (!real_roofed(px, py)) {
+                        return false;
+                    }
+                }
+            }
             if (passes_through(nx, ny)
                 || (dx != 0 && dy != 0 ? gap_mouth(nx, ny, dx, 0) || gap_mouth(nx, ny, 0, dy) : gap_mouth(nx, ny, dx, dy))) {
                 threshold[ni] = 1;    // Entered, but goes no further in.
@@ -2667,7 +2827,9 @@ namespace NaturalLight {
 						}
 					}
 					const size_t nidx = static_cast<size_t>(ny) * side + nx;
-					if (spills != nullptr && esc[static_cast<size_t>(gy) * side + gx] == 0) {
+					// From under a hole in the roof the roof beside it is outside: the hall overlooks no deck there.
+					if (spills != nullptr && esc[static_cast<size_t>(gy) * side + gx] == 0
+						&& (roofed(gx, gy) || !roof_hole(gx, gy))) {
 						if (const int land = bare_over(gx, gy, d[0], d[1]); land >= 0) {
 							const int lx  = land % side;
 							const int ly  = land / side;
@@ -2752,8 +2914,10 @@ namespace NaturalLight {
 								const int  ox      = nx + d[0];
 								const int  oy      = ny + d[1];
 								const bool in_grid = ox >= 0 && oy >= 0 && ox < side && oy < side;
+								// From under a hole in the roof the open space over its rim is the roof outside, no window.
+								const bool in_hole = !roofed(gx, gy) && roof_hole(gx, gy);
 								// As for through-flow glass: a deck's supporting wall beyond is still overlooked.
-								if (in_grid
+								if (in_grid && !in_hole
 									&& (!tall(ox, oy)
 										|| Light_tile_overlooked_deck(gmap, lt.tx + ox - rt, lt.ty + oy - rt, open_top) >= 0)) {
 									bool dup = false;
@@ -2798,8 +2962,9 @@ namespace NaturalLight {
 						const int ox       = nx + d[0];
 						const int oy       = ny + d[1];
 						// A ground-floor light sees the deck's supporting wall as tall; the glass still overlooks the deck.
+						// From under a hole in the roof, as for wall openings above: its rim is no window.
 						if (pct > 0 && ox >= 0 && oy >= 0 && ox < side && oy < side && opening(ox, oy) == 0
-							&& Light_tile_roofed(gmap, lt.tx + ox - rt, lt.ty + oy - rt)
+							&& (roofed(gx, gy) || !roof_hole(gx, gy)) && Light_tile_roofed(gmap, lt.tx + ox - rt, lt.ty + oy - rt)
 							&& (!tall(ox, oy)
 								|| Light_tile_overlooked_deck(gmap, lt.tx + ox - rt, lt.ty + oy - rt, open_top) >= 0)) {
 							bool dup = false;
@@ -2818,7 +2983,7 @@ namespace NaturalLight {
 					// fan out of its own source room, and entering neighbouring
 					// interiors through openings/doorways within the fan is the
 					// point -- an eave strip does not block the way in.)
-					if (visited[nidx]) {
+					if (visited[nidx] || pool_leaves(gx, gy, nx, ny)) {
 						continue;
 					}
 					if (enters_room(gx, gy, nx, ny)) {
@@ -2899,7 +3064,7 @@ namespace NaturalLight {
 						}
 						continue;
 					}
-					if (visited[nidx] || tall(gx + d[0], gy) || tall(gx, gy + d[1])) {
+					if (visited[nidx] || tall(gx + d[0], gy) || tall(gx, gy + d[1]) || pool_leaves(gx, gy, nx, ny)) {
 						continue;
 					}
 					if (enters_room(gx, gy, nx, ny)) {
@@ -3083,6 +3248,12 @@ namespace NaturalLight {
 			};
 			auto emit_window = [&](size_t i, int mouth_neg, int mouth_pos) {
 				const auto [ox, oy, pct, open_top, cpath, wx, wy] = spill_cand[i];
+				bool parts_only                                   = false;
+				// A light standing in the opening is on both sides of it already (see inward_from_start): its pool is the
+				// glow there, it sends none out through it.
+				if (wx == rt && wy == rt) {
+					return false;
+				}
 				// Emit only if the far-side tile is under OPEN SKY.  A window
 				// the fill touched from its OUTSIDE face (after escaping through
 				// a door and wrapping around the building) has the room interior
@@ -3107,7 +3278,9 @@ namespace NaturalLight {
 					// lets it light the deck's top surface.
 					int deck_top = Light_tile_overlooked_deck(gmap, fx, fy, open_top);
 					// Light can only land ON a deck it passes ABOVE.  Through a pass-through shape it passes in the
-					// shape's own band (a barred window a storey up, over a mountain top roofing the room below).  Through
+					// shape's own band (a barred window a storey up, over a mountain top roofing the room below); where
+					// the ceiling on the light's side is no higher than the deck (a raised portcullis reaching above a
+					// passage's low roof) only the opening's own parts up there catch it.  Through
 					// a bare gap, at every height free both at the gap and at the cell before it on the light's side, below
 					// that cell's room ceiling: a passage under a high wall, roofed by that same mountain top, is open
 					// to the room only below it -- the light goes INTO the passage, never onto its roof -- while a gap
@@ -3116,7 +3289,14 @@ namespace NaturalLight {
 						const size_t widx = static_cast<size_t>(wy) * side + wx;
 						int          pass_hi;
 						if (opening(wx, wy) > 0) {
-							pass_hi = opentop[widx];
+							pass_hi          = opentop[widx];
+							bool      lfound = false;
+							const int lceil  = Light_room_roof_z(
+                                    gmap, Light_tile_norm(lt.tx + 2 * wx - ox - rt), Light_tile_norm(lt.ty + 2 * wy - oy - rt),
+                                    floor_z, &lfound);
+							if (lfound && lceil <= deck_top && pass_hi > deck_top) {
+								parts_only = true;
+							}
 						} else {
 							const int  otx    = Light_tile_norm(lt.tx + wx - rt);
 							const int  oty    = Light_tile_norm(lt.ty + wy - rt);
@@ -3175,6 +3355,13 @@ namespace NaturalLight {
 						Tile_coord(Light_tile_norm(fx), Light_tile_norm(fy), sp_tz), pct, floor, cpath,
 						Tile_coord(Light_tile_norm(lt.tx + wx - rt), Light_tile_norm(lt.ty + wy - rt), 0), deck_z, mouth_neg,
 						mouth_pos);
+				if (parts_only && deck_z >= 0) {
+					for (Light_spill& es : *spills_out) {
+						if (es.tile == Tile_coord(Light_tile_norm(fx), Light_tile_norm(fy), sp_tz)) {
+							es.parts_only = true;
+						}
+					}
+				}
 				return true;
 			};
 			group_openings(
@@ -3275,9 +3462,9 @@ namespace NaturalLight {
 									}
 									gpct = gfree ? 100 : 0;
 								}
+								// A window over the doorway lets its own light into the storey above as well.
 								if (gpct > 0) {
 									inward.push_back({ix, iy, gx, gy, gpct, floor_z / 5});
-									continue;
 								}
 							}
 							for (int k = 1; k <= 3; ++k) {
@@ -3300,85 +3487,93 @@ namespace NaturalLight {
 					}
 				}
 				std::sort(inward.begin(), inward.end(), [](const Inward& a, const Inward& b) {
-					return std::tie(a.ix, a.iy, a.wx, a.wy) < std::tie(b.ix, b.iy, b.wx, b.wy);
+					return std::tie(a.storey, a.ix, a.iy, a.wx, a.wy) < std::tie(b.storey, b.ix, b.iy, b.wx, b.wy);
 				});
-				group_openings(
-						inward.size(),
-						[&](size_t i) {
-							return std::array<int, 4>{inward[i].ix, inward[i].iy, inward[i].wx, inward[i].wy};
-						},
-						[&](size_t i, int mneg, int mpos) {
-							const Inward& c = inward[i];
-							// No cone: the light passes through and pools in the room like outside light through a
-							// ground-floor door, dimmed by the ratio.  A round pool fades from its centre, so a long
-							// opening gets one every 3 tiles; round pools overlap smoothly (cones left wedges).
-							const int pdx = c.iy != c.wy ? 1 : 0;
-							const int pdy = c.ix != c.wx ? 1 : 0;
-							const int n   = mneg + mpos + 1;
-							// Pools placed SYMMETRICALLY about the opening's centre, 3 tiles apart: an odd run
-							// centres one on its middle tile, an even run a pair on its two middle tiles (centre
-							// between them).  Cut into chunks from one end, a 4-tile window sat lopsided.
-							std::vector<int> offs;    // Tile index along the run, 0..n-1.
-							if (n % 2 == 1) {
-								const int m = (n - 1) / 2;
-								for (int j = 0; m - j >= 0; j += 3) {
-									offs.push_back(m - j);
-									if (j > 0 && m + j < n) {
-										offs.push_back(m + j);
+				// Each storey's openings run on their own: a window straight over a doorway is a run of its own.
+				for (size_t sb = 0, se = 0; sb < inward.size(); sb = se) {
+					for (se = sb; se < inward.size() && inward[se].storey == inward[sb].storey; ++se) {
+					}
+					group_openings(
+							se - sb,
+							[&](size_t i) {
+								const Inward& c = inward[sb + i];
+								return std::array<int, 4>{c.ix, c.iy, c.wx, c.wy};
+							},
+							[&](size_t i, int mneg, int mpos) {
+								const Inward& c = inward[sb + i];
+								// No cone: the light passes through and pools in the room like outside light through a
+								// ground-floor door, dimmed by the ratio.  A round pool fades from its centre, so a long
+								// opening gets one every 3 tiles; round pools overlap smoothly (cones left wedges).
+								const int pdx = c.iy != c.wy ? 1 : 0;
+								const int pdy = c.ix != c.wx ? 1 : 0;
+								const int n   = mneg + mpos + 1;
+								// Pools placed SYMMETRICALLY about the opening's centre, 3 tiles apart: an odd run
+								// centres one on its middle tile, an even run a pair on its two middle tiles (centre
+								// between them).  Cut into chunks from one end, a 4-tile window sat lopsided.
+								std::vector<int> offs;    // Tile index along the run, 0..n-1.
+								if (n % 2 == 1) {
+									const int m = (n - 1) / 2;
+									for (int j = 0; m - j >= 0; j += 3) {
+										offs.push_back(m - j);
+										if (j > 0 && m + j < n) {
+											offs.push_back(m + j);
+										}
+									}
+								} else {
+									const int lo_m = n / 2 - 1;
+									for (int j = 0; lo_m - j >= 0; j += 3) {
+										offs.push_back(lo_m - j);
+										offs.push_back(lo_m + 1 + j);
 									}
 								}
-							} else {
-								const int lo_m = n / 2 - 1;
-								for (int j = 0; lo_m - j >= 0; j += 3) {
-									offs.push_back(lo_m - j);
-									offs.push_back(lo_m + 1 + j);
-								}
-							}
-							for (const int o : offs) {
-								const int mid = o - mneg;    // Offset from c along the run.
-								const int swx = c.wx + pdx * mid;
-								const int swy = c.wy + pdy * mid;
-								// The pool's centre lies straight into the room from the window: nearer when the light
-								// stands close (a steep beam), farther when it is far -- round(distance / 4), 1..3 tiles.
-								// Fewer tiles when that step is not open room floor, down to the window tile itself.
-								const int    idx = c.ix - c.wx;
-								const int    idy = c.iy - c.wy;
-								const int    ddx = swx - rt;
-								const int    ddy = swy - rt;
-								const double dlt = std::sqrt(static_cast<double>(ddx * ddx + ddy * ddy));
-								// On the light's own storey the light comes in level: the pool sits at the opening.
-								int pdist = c.storey == floor_z / 5 ? (tall(swx, swy) ? 1 : 0)
-																	: std::clamp(static_cast<int>(std::lround(dlt / 4.0)), 1, 3);
-								for (; pdist > 0; --pdist) {
-									bool ok = true;
-									for (int k = 1; k <= pdist && ok; ++k) {
-										const int qx = swx + idx * k;
-										const int qy = swy + idy * k;
-										ok = qx >= 0 && qy >= 0 && qx < side && qy < side && !tall(qx, qy) && roofed(qx, qy);
+								for (const int o : offs) {
+									const int mid = o - mneg;    // Offset from c along the run.
+									const int swx = c.wx + pdx * mid;
+									const int swy = c.wy + pdy * mid;
+									// The pool's centre lies straight into the room from the window: nearer when the light
+									// stands close (a steep beam), farther when it is far -- round(distance / 4), 1..3 tiles.
+									// Fewer tiles when that step is not open room floor, down to the window tile itself.
+									const int    idx = c.ix - c.wx;
+									const int    idy = c.iy - c.wy;
+									const int    ddx = swx - rt;
+									const int    ddy = swy - rt;
+									const double dlt = std::sqrt(static_cast<double>(ddx * ddx + ddy * ddy));
+									// On the light's own storey the light comes in level: the pool sits at the opening.
+									int pdist = c.storey == floor_z / 5
+														? (tall(swx, swy) ? 1 : 0)
+														: std::clamp(static_cast<int>(std::lround(dlt / 4.0)), 1, 3);
+									for (; pdist > 0; --pdist) {
+										bool ok = true;
+										for (int k = 1; k <= pdist && ok; ++k) {
+											const int qx = swx + idx * k;
+											const int qy = swy + idy * k;
+											ok = qx >= 0 && qy >= 0 && qx < side && qy < side && !tall(qx, qy) && roofed(qx, qy);
+										}
+										if (ok) {
+											break;
+										}
 									}
-									if (ok) {
-										break;
-									}
+									const int itx = Light_tile_norm(lt.tx + swx + idx * pdist - rt);
+									const int ity = Light_tile_norm(lt.ty + swy + idy * pdist - rt);
+									const int dx  = swx - rt;
+									const int dy  = swy - rt;
+									const int pth
+											= static_cast<int>(std::lround(std::sqrt(static_cast<double>(dx * dx + dy * dy))));
+									// Straight in, not through emit_spill: its dedupe merges pools one tile apart (the even
+									// run's central pair), and an outdoor light has no outward spills to merge with.
+									const Tile_coord st(itx, ity, c.storey * 5);
+									emitted_all.emplace_back(st, spills_out->size());
+									// The opening's own tile rides in the marker's y/z: the pool's beam goes through it.
+									spills_out->push_back(
+											{st, c.pct, c.storey, pth,
+											 Tile_coord(
+													 Light_spill_no_cone, Light_tile_norm(lt.tx + swx - rt),
+													 Light_tile_norm(lt.ty + swy - rt)),
+											 -1, 0, 0, idx, idy});
 								}
-								const int itx = Light_tile_norm(lt.tx + swx + idx * pdist - rt);
-								const int ity = Light_tile_norm(lt.ty + swy + idy * pdist - rt);
-								const int dx  = swx - rt;
-								const int dy  = swy - rt;
-								const int pth = static_cast<int>(std::lround(std::sqrt(static_cast<double>(dx * dx + dy * dy))));
-								// Straight in, not through emit_spill: its dedupe merges pools one tile apart (the even
-								// run's central pair), and an outdoor light has no outward spills to merge with.
-								const Tile_coord st(itx, ity, c.storey * 5);
-								emitted_all.emplace_back(st, spills_out->size());
-								// The opening's own tile rides in the marker's y/z: the pool's beam goes through it.
-								spills_out->push_back(
-										{st, c.pct, c.storey, pth,
-										 Tile_coord(
-												 Light_spill_no_cone, Light_tile_norm(lt.tx + swx - rt),
-												 Light_tile_norm(lt.ty + swy - rt)),
-										 -1, 0, 0, idx, idy});
-							}
-							return true;
-						});
+								return true;
+							});
+				}
 			}
 			// Ceiling-well spills (stairwell / ladder openings): the light
 			// climbs through the hole in its own ceiling and pools on the
@@ -3790,7 +3985,8 @@ namespace NaturalLight {
 				return false;
 			}
 			for (size_t i = 0; i < a.size(); ++i) {
-				if (a[i].tile != b[i].tile || a[i].percent != b[i].percent || a[i].floor != b[i].floor) {
+				if (a[i].tile != b[i].tile || a[i].percent != b[i].percent || a[i].floor != b[i].floor
+					|| a[i].parts_only != b[i].parts_only) {
 					return false;
 				}
 			}
@@ -3943,6 +4139,17 @@ namespace NaturalLight {
 	// coords) plus the opening's transmission percent (doorway / roof-edge
 	// exits are open air and carry 100).  An empty grid means nothing to gate;
 	// `ring`, when given, gets the per-wall-cell face arrival distances.
+	// Where a light gives off its light from: its anchor tile, or for a light over its whole shape (light_data) the
+	// middle of its footprint, so the glow sits on the shape and not off its south-east corner.
+	static Tile_coord Light_origin(Game_object* light_obj) {
+		const Tile_coord t = light_obj->get_tile();
+		if (!light_obj->get_info().lights_whole_shape(light_obj->get_framenum())) {
+			return t;
+		}
+		const TileRect fp = light_obj->get_footprint();
+		return Tile_coord(Light_tile_norm(fp.x + fp.w / 2), Light_tile_norm(fp.y + fp.h / 2), t.tz);
+	}
+
 	void Build_light_shadow_grid(
 			Game_object* light_obj, int rt, std::vector<unsigned char>& lit, std::vector<Light_spill>& spills, bool light_walls,
 			std::vector<unsigned char>* ring) {
@@ -3959,7 +4166,7 @@ namespace NaturalLight {
 			lit.clear();
 			return;
 		}
-		const Tile_coord      lt0 = light_obj->get_tile();
+		const Tile_coord      lt0 = Light_origin(light_obj);
 		const Tile_coord      lt(lt0.tx, lt0.ty, Light_flood_z(gmap, lt0));
 		const Uint64          now = SDL_GetTicks();
 		const Flood_cache_key key{lt.tx, lt.ty, lt.tz, rt, light_walls ? 1 : 2};
@@ -3972,9 +4179,14 @@ namespace NaturalLight {
 			return;
 		}
 		const Flood_spend_scope    spend;
-		const int                  roof_z = Light_room_roof_z(gmap, lt.tx, lt.ty, lt.tz);
+		const int                  roof_z = Light_source_roof_z(gmap, lt);
 		std::vector<unsigned char> ringv;
-		Flood_room_grid(gmap, lt, rt, roof_z, lit, &spills, light_walls, &ringv, 0, 0, Light_beneath_roof(light_obj));
+		// light_data's whole-shape flag: every tile of the shape gives off light, not just its anchor.
+		const TileRect fp    = light_obj->get_footprint();
+		const bool     multi = lt.tz == lt0.tz && light_obj->get_info().lights_whole_shape(light_obj->get_framenum());
+		Flood_room_grid(
+				gmap, lt, rt, roof_z, lit, &spills, light_walls, &ringv, 0, 0, Light_beneath_roof(light_obj), 0, nullptr, false,
+				multi ? &fp : nullptr);
 		Flood_cache_entry& entry = flood_cache[key];
 		const bool         had   = entry.stamp != 0;
 		if (had && entry.lit == lit && entry.ring == ringv && Spills_equal(entry.spills, spills)) {
@@ -4003,9 +4215,10 @@ namespace NaturalLight {
 	// (45 degrees each side); (0,0) floods freely.  A fan stops at another
 	// building's openings; `arrivals` gets the inward pools they let in
 	// (tile/path relative to the fan's apex, percent of the opening alone).
+	// A `pool` (light in through an opening) stays under the roof of the room it lights.
 	void Build_spill_shadow_grid(
 			const Tile_coord& start, int rt, std::vector<unsigned char>& lit, bool light_walls, std::vector<unsigned char>* ring,
-			int cone_dx, int cone_dy, int cone_mouth, std::vector<Light_spill>* arrivals) {
+			int cone_dx, int cone_dy, int cone_mouth, std::vector<Light_spill>* arrivals, bool pool) {
 		const int side = 2 * rt + 1;
 		lit.assign(static_cast<size_t>(side) * side, 0);
 		if (arrivals != nullptr) {
@@ -4029,7 +4242,7 @@ namespace NaturalLight {
 		const Uint64          now = SDL_GetTicks();
 		const Flood_cache_key key{
 				start.tx, start.ty, start.tz, rt,
-				(light_walls ? 0 : 3) | ((cone_dx + 1) << 2) | ((cone_dy + 1) << 4) | (cone_mouth << 6)};
+				(light_walls ? 0 : 3) | ((cone_dx + 1) << 2) | ((cone_dy + 1) << 4) | (cone_mouth << 6) | (pool ? 1 << 22 : 0)};
 		if (Flood_cache_entry* hit = Flood_cache_find(key, now)) {
 			lit = hit->lit;
 			if (ring != nullptr) {
@@ -4047,7 +4260,7 @@ namespace NaturalLight {
 		std::vector<Light_spill> arr;
 		Flood_room_grid(
 				gmap, start, rt, roof_z, lit, nullptr, light_walls, &ringv, cone_dx, cone_dy, false, cone_mouth,
-				cone_dx != 0 || cone_dy != 0 ? &arr : nullptr);
+				cone_dx != 0 || cone_dy != 0 ? &arr : nullptr, pool);
 		Flood_cache_entry& entry = flood_cache[key];
 		const bool         had   = entry.stamp != 0;
 		if (had && entry.lit == lit && entry.ring == ringv && Spills_equal(entry.spills, arr)) {
@@ -4158,6 +4371,9 @@ namespace NaturalLight {
 	static int Splat_deck_spill_storeys = 0;
 	// The light being splatted's Light_render_info::from_source / source_dx / source_dy (set by Splat_light).
 	static bool Splat_from_source = false;
+	// The light being splatted is a spill up into a room whose drawn roof hides it from an outside viewer: only its
+	// windows' own parts (sill tops, the wall beside them, the glass) show (set by Splat_light).
+	static bool Splat_window_parts = false;
 	// How far Splat_light raised a light's screen centre up-left to its flame (the sprite's elevation); the free
 	// dome measures ground distance from the light's FOOT, as the field does, so inside and outside views agree.
 	static int Splat_emit_shift = 0;
@@ -4227,8 +4443,28 @@ namespace NaturalLight {
 		};
 		// A surface above the light's room ceiling (the upper part of a tall hall's wall a light reaches round a
 		// corner from below): full at the ceiling, gone a storey and a half above it.
+		// Storeys are 5 lifts: a sprite's base and top in lifts, a storey's floor lift, the storey a sprite stands on.
+		auto floor_lift = [](int storey) {
+			return 5 * storey;
+		};
+		auto base_lift = [](const Sprite_box& s) {
+			return s.fz / 4;
+		};
+		auto top_lift = [&](const Sprite_box& s) {
+			return base_lift(s) + Fast_info(s.shape).get_3d_height();
+		};
+		auto base_storey = [&](const Sprite_box& s) {
+			return base_lift(s) / 5;
+		};
+		// Standing on a storey above the light's floor; standing at or above its room's ceiling.
+		auto above_light_floor = [&](const Sprite_box& s) {
+			return base_storey(s) > light_floor_storey;
+		};
+		auto above_light_ceiling = [&](const Sprite_box& s) {
+			return base_storey(s) >= light_top_storey;
+		};
 		auto above_ceiling_fade = [&](int px, int py) -> float {
-			return std::clamp(1.0f - (foot_lift(px, py) - 5.0f * static_cast<float>(light_top_storey)) / 7.5f, 0.0f, 1.0f);
+			return std::clamp(1.0f - (foot_lift(px, py) - static_cast<float>(floor_lift(light_top_storey))) / 7.5f, 0.0f, 1.0f);
 		};
 		const bool spill_on_deck = spill_deck_z >= 0;
 		// Transmission of the opening this light came through (spill glows):
@@ -4397,7 +4633,7 @@ namespace NaturalLight {
 				const float hf  = 0.5f * static_cast<float>(c_tilesize);
 				for (int i = 0; i < nsprites; ++i) {
 					const Sprite_box& sb = sprites[i];
-					if (sb.xts < 2 || sb.yts < 2 || sb.xts > 3 || sb.yts > 3 || sb.fz / 4 >= 5 * (light_floor_storey + 1)
+					if (sb.xts < 2 || sb.yts < 2 || sb.xts > 3 || sb.yts > 3 || above_light_floor(sb)
 						|| !Fast_info(sb.shape).is_solid()) {
 						continue;
 					}
@@ -5610,6 +5846,23 @@ namespace NaturalLight {
 				unit_best_cache.swap(fresh);
 			}
 		}
+		// The object `cur` rests on (armour on a table, a book on a wall shelf): a non-wall piece among `rng` whose top
+		// is cur's base under its footprint; -1 if none.
+		auto support_under = [&](int cur, std::pair<const int*, const int*> rng) -> int {
+			const Sprite_box& s = sprites[cur];
+			for (const int* p = rng.first; p != rng.second; ++p) {
+				const Sprite_box& t = sprites[*p];
+				if (*p == cur || t.wall || t.building || t.fz >= s.fz || top_lift(t) != base_lift(s)) {
+					continue;
+				}
+				const int sx1 = s.fx + s.fz, sy1 = s.fy + s.fz, tx1 = t.fx + t.fz, ty1 = t.fy + t.fz;
+				if (sx1 > tx1 - t.xts * c_tilesize && tx1 > sx1 - s.xts * c_tilesize && sy1 > ty1 - t.yts * c_tilesize
+					&& ty1 > sy1 - s.yts * c_tilesize) {
+					return *p;
+				}
+			}
+			return -1;
+		};
 		// The unit a pixel belongs to depends only on the frame (sprites, feet): shared across lights per frame,
 		// like top_owner; and a unit's value is one per light, memoized per splat.
 		std::map<int, int> unit_value_memo;
@@ -5698,21 +5951,7 @@ namespace NaturalLight {
 			int a = unit_of(sprites[best]);
 			// An object resting on another unit (armour on a table) is lit at least as that support.
 			for (int cur = best, depth = 0; depth < 4; ++depth) {
-				const Sprite_box& s   = sprites[cur];
-				int               sup = -1;
-				for (const int* p = rng.first; p != rng.second; ++p) {
-					const Sprite_box& t = sprites[*p];
-					if (*p == cur || t.wall || t.building || t.fz >= s.fz
-						|| t.fz / 4 + Fast_info(t.shape).get_3d_height() != s.fz / 4) {
-						continue;
-					}
-					const int sx1 = s.fx + s.fz, sy1 = s.fy + s.fz, tx1 = t.fx + t.fz, ty1 = t.fy + t.fz;
-					if (sx1 > tx1 - t.xts * c_tilesize && tx1 > sx1 - s.xts * c_tilesize && sy1 > ty1 - t.yts * c_tilesize
-						&& ty1 > sy1 - s.yts * c_tilesize) {
-						sup = *p;
-						break;
-					}
-				}
+				const int sup = support_under(cur, rng);
 				if (sup < 0) {
 					break;
 				}
@@ -5886,11 +6125,11 @@ namespace NaturalLight {
 			const int         sy1  = s.fy + s.fz;
 			const int         sx0  = sx1 - s.xts * c_tilesize;
 			const int         sy0  = sy1 - s.yts * c_tilesize;
-			const int         stop = s.fz / 4 + Fast_info(s.shape).get_3d_height();
+			const int         stop = top_lift(s);
 			const auto        rng  = sprites_at(px, py);
 			for (const int* p = rng.first; p != rng.second; ++p) {
 				const Sprite_box& t = sprites[*p];
-				if (*p == oi || t.strip > 0 || t.fz > s.fz || t.fz / 4 + Fast_info(t.shape).get_3d_height() < stop) {
+				if (*p == oi || t.strip > 0 || t.fz > s.fz || top_lift(t) < stop) {
 					continue;
 				}
 				const int  tx1    = t.fx + t.fz;
@@ -5949,12 +6188,12 @@ namespace NaturalLight {
             const Sprite_box& w = sprites[wi];
             int               wu, wv;
             box_cell(w, wu, wv);
-            const int wtop = w.fz / 4 + Fast_info(w.shape).get_3d_height();
+            const int wtop = top_lift(w);
             bool      lit  = false;
             for (int i = 0; i < nsprites && !lit; ++i) {
                 const Sprite_box& s = sprites[i];
-                if (i == wi || s.wall || s.building || !Fast_info(s.shape).is_solid() || s.fz / 4 > w.fz / 4
-                    || s.fz / 4 + Fast_info(s.shape).get_3d_height() < wtop) {
+                if (i == wi || s.wall || s.building || !Fast_info(s.shape).is_solid() || base_lift(s) > base_lift(w)
+                    || top_lift(s) < wtop) {
                     continue;
                 }
                 int su, sv;
@@ -5983,13 +6222,13 @@ namespace NaturalLight {
                 return it->second;
             }
             bool&     res   = lower_front_memo[key];
-            const int obase = sprites[ob].fz / 4;
+            const int obase = base_lift(sprites[ob]);
             const int otop  = obase + Fast_info(sprites[ob].shape).get_3d_height();
             int       ou, ov;
             box_cell(sprites[ob], ou, ov);
             for (int i = 0; i < nsprites; ++i) {
                 const Sprite_box& s  = sprites[i];
-                const int         st = s.fz / 4 + Fast_info(s.shape).get_3d_height();
+                const int         st = top_lift(s);
                 // A step: lower, yet rising past the owner's base (the support a stacked pillar stands on does not).
                 if (i == ob || s.wall || !Fast_info(s.shape).is_solid() || st >= otop || st <= obase) {
                     continue;
@@ -6105,6 +6344,38 @@ namespace NaturalLight {
 			const int fo = wall_foot_owner(px, py);
 			return fo >= 0 ? fo : wall_owner(px, py);
 		};
+		// The piece a pixel belongs to, for what the caller asks of it; each purpose has one fallback order.
+		//   Piece: the piece standing there -- its top's owner, else its face's.
+		//   Mass:  a whole-unit mass -- its top's owner, else the wall box.
+		//   Foot:  the piece over the pixel's own foot -- the wall box holding it, else the top's owner.
+		//   Drawn: the art painted there, else as Piece.
+		enum class Owner {
+			Piece,
+			Mass,
+			Foot,
+			Drawn
+		};
+		auto owner_of = [&](int px, int py, Owner purpose) -> int {
+			int o = -1;
+			switch (purpose) {
+			case Owner::Piece:
+				o = top_owner(px, py);
+				return o >= 0 ? o : face_owner(px, py);
+			case Owner::Mass:
+				o = top_owner(px, py);
+				return o >= 0 ? o : wall_owner(px, py);
+			case Owner::Foot:
+				o = wall_foot_owner(px, py);
+				return o >= 0 ? o : top_owner(px, py);
+			case Owner::Drawn:
+				o = art_owner(px, py);
+				if (o < 0) {
+					o = top_owner(px, py);
+				}
+				return o >= 0 ? o : face_owner(px, py);
+			}
+			return o;
+		};
 		auto owner_face_side = [&](int px, int py, int ob) -> int {
 			if (ob < 0 || sprites == nullptr) {
 				return -1;
@@ -6122,10 +6393,65 @@ namespace NaturalLight {
 			const int         cv     = pos_cell((static_cast<float>(s.fy + s.fz - half_t - foot_shift) - grid_v) * inv_cell);
 			return cu >= 0 && cv >= 0 && cu < side && cv < side ? cv * side + cu : -1;
 		};
+		// A face pixel's side `fs` (0 south, 1 east, -1 not a face), its owner `ob` and that owner's cell `oc`, and the
+		// cell in front of that face (returned, -1 off grid).  Shell trim stamped as an object tells its face by its own
+		// box.
+		auto face_front = [&](int px, int py, int& fs, int& oc, int& ob) -> int {
+			fs          = -1;
+			oc          = -1;
+			ob          = -1;
+			const int k = kindpix != nullptr ? kindpix[static_cast<size_t>(py) * kind_lw + px] : -1;
+			if (k == Kind::Wall_face) {
+				fs = wall_face_side(px, py);
+				ob = fs >= 0 ? wall_owner(px, py) : -1;
+				if (ob < 0) {
+					// A floor slab's facade strip between two storeys.
+					ob = strip_over(px, py, -1);
+					if (ob < 0) {
+						ob = face_owner(px, py);
+					}
+					fs = owner_face_side(px, py, ob);
+				}
+			} else if (k == Kind::Object_south || k == Kind::Object_east) {
+				fs = k == Kind::Object_south ? 0 : 1;
+				ob = owner_of(px, py, Owner::Piece);
+			} else if (k == Kind::Object && roofpix != nullptr && Mask::Is_shell(roofpix[static_cast<size_t>(py) * roof_lw + px])) {
+				ob = face_owner(px, py);
+				fs = owner_face_side(px, py, ob);
+			}
+			oc = ob >= 0 ? owner_cell(ob) : -1;
+			if (fs < 0 || oc < 0) {
+				return -1;
+			}
+			const int u = oc % side + (fs == 1 ? 1 : 0);
+			const int v = oc / side + (fs == 0 ? 1 : 0);
+			return u < side && v < side ? v * side + u : -1;
+		};
+		// What reaches cell `ci` along the fill: nothing if unreached, the dome at the path's length if the fill
+		// came the long way round (more than two tiles past the straight line), else `direct`.  A cell solid at the
+		// light's floor (the mass of a rampart under its crenellations) is no floor the fill could have reached: it
+		// tells nothing, and `direct` stands.
+		auto floor_mass = [&](int ci) {
+			const int        tx = Light_tile_norm(light_tx - grid_rt + ci % side);
+			const int        ty = Light_tile_norm(light_ty - grid_rt + ci / side);
+			Map_chunk* const ch
+					= Game_window::get_instance()->get_map()->get_chunk_safely(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+			return ch != nullptr
+				   && Light_occupied(ch, tx % c_tiles_per_chunk, ty % c_tiles_per_chunk, floor_lift(light_floor_storey));
+		};
+		auto reach_cap = [&](int ci, int direct) -> int {
+			const int d = Grid::Dist(grid[static_cast<size_t>(ci)]);
+			if (d == 0) {
+				return floor_mass(ci) ? (direct > 0 ? direct : 255) : 0;
+			}
+			const int straight = std::max(std::abs(ci % side - grid_rt), std::abs(ci / side - grid_rt));
+			return d - 1 > straight + 2 ? cell_dome(ci, d) : (direct > 0 ? direct : 255);
+		};
 		// A wall face (side `fs`: 0 south, 1 east) of owner `ob` looking onto a LOW wall piece standing against it
 		// (a halfwall beside a window jamb): up to that piece's top the face is buried, only above it is it the
 		// opening's face.  Light passes over a halfwall, so the grid has no wall there to tell.  Wall pieces only:
-		// furniture against a wall (a bed) hides what it covers by being drawn over it.
+		// furniture against a wall (a bed) hides what it covers by being drawn over it.  The low piece continues the
+		// wall line through the opening, so it runs away from the face, not along it (a cart parked against a block).
 		std::map<std::tuple<int, int, int>, bool> low_wall_memo;
 		auto                                      face_under_low_wall = [&](int px, int py, int fs, int ob) -> bool {
             if (fs < 0 || ob < 0 || sprites == nullptr || grid == nullptr) {
@@ -6142,7 +6468,7 @@ namespace NaturalLight {
             }
             const int  ntx = Light_tile_norm(light_tx + ecu + (fs == 1 ? 1 : 0) - grid_rt);
             const int  nty = Light_tile_norm(light_ty + ecv + (fs == 0 ? 1 : 0) - grid_rt);
-            const int  wz  = s.fz / 4 + std::max(pz, 0);
+            const int  wz  = base_lift(s) + std::max(pz, 0);
             const auto key = std::make_tuple(ntx, nty, wz);
             if (const auto it = low_wall_memo.find(key); it != low_wall_memo.end()) {
                 return it->second;
@@ -6164,9 +6490,9 @@ namespace NaturalLight {
                         // LOW: below the owner's own top -- a piece as tall continues the run.  A CLOSED door fills its doorway
                         // however tall: the jamb's face beside its leaf is covered.
                         if (o->as_actor() != nullptr || !oi.is_solid() || wz < lo || wz >= lo + oi.get_3d_height()
-                            || (lo + oi.get_3d_height() >= s.fz / 4 + Fast_info(s.shape).get_3d_height()
-                                && !(oi.is_door() && o->is_closed_door()))
+                            || (lo + oi.get_3d_height() >= top_lift(s) && !(oi.is_door() && o->is_closed_door()))
                             || !o->get_footprint().has_world_point(ntx, nty) || o->is_dragable()
+                            || (fs == 1 ? o->get_footprint().w < o->get_footprint().h : o->get_footprint().h < o->get_footprint().w)
                             || (oi.get_shape_class() != Shape_info::unusable && oi.get_shape_class() != Shape_info::building
                                 && !(oi.is_door() && o->is_closed_door()))) {
                             continue;
@@ -6201,7 +6527,7 @@ namespace NaturalLight {
 			return pos_cell((static_cast<float>(f0x - half_t - foot_shift) - grid_u) * inv_cell) >= grid_rt;
 		};
 		auto raised_wall = [&](const Sprite_box& s) {
-			return s.wall && s.fz / 4 >= 5 * (light_floor_storey + 1);
+			return s.wall && above_light_floor(s);
 		};
 		// Lowest cover (any solid, floor or roof piece) above the light's storey over a grid cell; 99 = none.
 		std::vector<unsigned char> cell_ceiling;
@@ -6214,7 +6540,7 @@ namespace NaturalLight {
             }
             const int tx   = Light_tile_norm(light_tx - grid_rt + static_cast<int>(ci % side));
             const int ty   = Light_tile_norm(light_ty - grid_rt + static_cast<int>(ci / side));
-            const int from = 5 * (light_floor_storey + 1);
+            const int from = floor_lift(light_floor_storey + 1);
             int       best = 99;
             Game_map* gmap = Game_window::get_instance()->get_map();
             for (int dcy = -1; dcy <= 1; ++dcy) {
@@ -6258,13 +6584,13 @@ namespace NaturalLight {
                 return m != 0;
             }
             const Sprite_box& s   = sprites[o];
-            const int         ft  = s.fz / 4 + Fast_info(s.shape).get_3d_height();
+            const int         ft  = top_lift(s);
             bool              hit = false;
             int               su, sv;
             box_cell(s, su, sv);
             for (int i = 0; i < nsprites && !hit; ++i) {
                 const Sprite_box& t = sprites[i];
-                if (i == o || t.fz / 4 != ft || Fast_info(t.shape).get_mountain_top_type() == Shape_info::not_mountain_top) {
+                if (i == o || base_lift(t) != ft || Fast_info(t.shape).get_mountain_top_type() == Shape_info::not_mountain_top) {
                     continue;
                 }
                 int tu, tv;
@@ -6301,8 +6627,8 @@ namespace NaturalLight {
                                 const Shape_info& oi = Fast_info(o->get_shapenum());
                                 if (oi.get_mountain_top_type() != Shape_info::not_mountain_top
                                     && o->get_footprint().has_world_point(tx, ty)
-                                    && o->get_lift() + oi.get_3d_height() <= 5 * (spill_floor + 1)
-                                    && o->get_lift() + oi.get_3d_height() >= 5 * spill_floor) {
+                                    && o->get_lift() + oi.get_3d_height() <= floor_lift(spill_floor + 1)
+                                    && o->get_lift() + oi.get_3d_height() >= floor_lift(spill_floor)) {
                                     mountain_deck_memo = 1;
                                     break;
                                 }
@@ -6340,7 +6666,7 @@ namespace NaturalLight {
 			if (grid == nullptr) {
 				return false;
 			}
-			const int top = sprites[o].fz / 4 + Fast_info(sprites[o].shape).get_3d_height();
+			const int top = top_lift(sprites[o]);
 			int       su, sv;
 			box_cell(sprites[o], su, sv);
 			for (int v = sv - sprites[o].yts + 1; v <= sv; ++v) {
@@ -6378,12 +6704,12 @@ namespace NaturalLight {
                 return m != 0;
             }
             const Sprite_box& s    = sprites[o];
-            const int         base = s.fz / 4;
+            const int         base = base_lift(s);
             bool              over = false;
             // Above the storey the FILL runs on: a stairwell spill floods the floor above the light, and what stands
             // on that floor is under no roof of its own.
             const int fill_storey = is_spill ? std::max(light_floor_storey, spill_floor) : light_floor_storey;
-            if (base >= 5 * (fill_storey + 1)) {
+            if (base >= floor_lift(fill_storey + 1)) {
                 int su, sv;
                 box_cell(s, su, sv);
                 for (int v = sv - s.yts + 1; v <= sv && !over; ++v) {
@@ -6473,7 +6799,7 @@ namespace NaturalLight {
             if (cu < 0 || cv < 0 || fu >= side || fv >= side) {
                 return false;
             }
-            const int  base = s.fz / 4;
+            const int  base = base_lift(s);
             const int  need = base + Fast_info(s.shape).get_3d_height();
             const int  key  = ((fv * side + fu) * 64 + std::min(base, 63)) * 64 + std::min(need, 63);
             const auto hit  = buried_cache.find(key);
@@ -6519,7 +6845,7 @@ namespace NaturalLight {
 				return true;
 			}
 			const int oi = std::max(wall_owner(px, py), wall_owner(px, py, false));
-			return oi >= 0 && sprites[oi].fz / 4 >= 5 * (light_floor_storey + 1);
+			return oi >= 0 && above_light_floor(sprites[oi]);
 		};
 		// A wall face pixel's light read from its owner box's own face edge: the per-pixel foot at a
 		// top/face seam rounds into the block's unreached interior and read 0 (a dark stripe).
@@ -6532,7 +6858,7 @@ namespace NaturalLight {
 			}
 			const Sprite_box& s = sprites[best];
 			// The lattice is the light's storey: a wall wholly below its floor has no owner cell on it.
-			if (s.fz / 4 + Fast_info(s.shape).get_3d_height() <= 5 * light_floor_storey) {
+			if (top_lift(s) <= floor_lift(light_floor_storey)) {
 				return -1;
 			}
 			const int f0x    = s.fx + s.fz;
@@ -6604,7 +6930,7 @@ namespace NaturalLight {
 					return 0;
 				}
 				const int rc = Ring::Is_wall(ring, oci) ? face_front_cell(cu, cv, side_) : static_cast<int>(oci);
-				if (rc >= 0 && ceiling_over(static_cast<size_t>(rc)) <= s.fz / 4) {
+				if (rc >= 0 && ceiling_over(static_cast<size_t>(rc)) <= base_lift(s)) {
 					return 0;
 				}
 			}
@@ -6831,6 +7157,73 @@ namespace NaturalLight {
 			}
 			reach_row.resize(static_cast<size_t>(x1 - x0 + 1));
 		}
+		// An opening (window, glass, grate) on storey `st` at grid cell `ci`.  Memoized.
+		std::vector<signed char> opening_storey_cell;
+		auto                     opening_on = [&](int ci, int st) {
+            if (ci < 0 || st < 0 || st >= Mask::Storeys) {
+                return false;
+            }
+            if (opening_storey_cell.empty()) {
+                opening_storey_cell.assign(static_cast<size_t>(side) * side * Mask::Storeys, -1);
+            }
+            signed char& c = opening_storey_cell[static_cast<size_t>(ci) * Mask::Storeys + st];
+            if (c < 0) {
+                c = Light_tile_pass_opening(
+                            Game_window::get_instance()->get_map(), light_tx + ci % side - grid_rt, light_ty + ci / side - grid_rt,
+                            floor_lift(st), floor_lift(st + 1))
+                                    > 0
+												? 1
+												: 0;
+            }
+            return c != 0;
+		};
+		// The window parts of the spill's storey: a sill top or the glass within a tile of an opening on that storey, and a
+		// face looking straight into one (the jamb); not the facade beside the window.
+		std::vector<signed char> opening_cell;
+		auto                     opening_at = [&](int u, int v) {
+            if (u < 0 || v < 0 || u >= side || v >= side) {
+                return false;
+            }
+            if (opening_cell.empty()) {
+                opening_cell.assign(static_cast<size_t>(side) * side, -1);
+            }
+            signed char& c = opening_cell[static_cast<size_t>(v) * side + u];
+            if (c < 0) {
+                c = Light_tile_pass_opening(
+                            Game_window::get_instance()->get_map(), light_tx + u - grid_rt, light_ty + v - grid_rt,
+                            floor_lift(spill_floor), floor_lift(spill_floor + 1))
+                                    > 0
+												? 1
+												: 0;
+            }
+            return c != 0;
+		};
+		auto window_part = [&](int px, int py, int m, int k) {
+			if (m == Mask::Clear || m == Mask::Roof || Mask::Is_slab(m) || grid == nullptr || footdx == nullptr) {
+				return false;
+			}
+			const int fc = foot_cell(px, py);
+			if (fc < 0) {
+				return false;
+			}
+			const int u = fc % side;
+			const int v = fc / side;
+			if (m == Mask::Shell_top || (m == Mask::Shell_face && k == Kind::Ground)) {
+				for (int dv = -1; dv <= 1; ++dv) {
+					for (int du = -1; du <= 1; ++du) {
+						if (opening_at(u + du, v + dv)) {
+							return true;
+						}
+					}
+				}
+				return false;
+			}
+			const int fs = k == Kind::Object_south  ? 0
+						   : k == Kind::Object_east ? 1
+						   : k == Kind::Wall_face   ? wall_face_side(px, py)
+													: -1;
+			return fs >= 0 && opening_at(u + (fs == 1 ? 1 : 0), v + (fs == 0 ? 1 : 0));
+		};
 		// ACTOR pixels sample like ground here -- silhouette-shaped
 		// deviations would ghost in the cached static coverage; their cap at
 		// the light level of their own feet is applied per frame on the
@@ -6875,13 +7268,60 @@ namespace NaturalLight {
 								continue;
 							}
 							const int ci = (footdx != nullptr && grid != nullptr) ? foot_cell(x, y) : -1;
+							// To an outdoor light a low wall's face onto open sky is facade, washed by the shell dome like the
+							// shell and the whole units around it, whichever way it faces (as Clear it read the field, which the
+							// walls between cut off).  Not a block's face inside a building (a room floor built of blocks).
+							if (!veto_roof && !is_spill && ci >= 0
+								&& !Light_tile_roofed(
+										Game_window::get_instance()->get_map(),
+										light_tx + ci % side - grid_rt + (m == Mask::Low_face ? 0 : 1),
+										light_ty + ci / side - grid_rt + (m == Mask::Low_face ? 1 : 0))) {
+								srow[x] = static_cast<unsigned char>(Mask::Shell_face);
+								continue;
+							}
 							// A low face on a wall cell this outdoor light's fill touched is part of the building's outside
 							// (a window jamb, a corner post's sliver beside the next piece): the facade the light washes as a
 							// whole (the shell dome), whichever way it faces.  Halfwalls inside a room are never touched.
+							// Not a face looking onto floor this light never reached: the room side of a wall it lit from outside
+							// (seen down a stairwell from upstairs).
+							// The cell the face looks onto, -1 off the grid.
+							const int front = [&] {
+								if (ci < 0 || grid == nullptr || ring == nullptr) {
+									return -1;
+								}
+								const int fu = ci % side + (m == Mask::Low_face ? 0 : 1);
+								const int fv = ci / side + (m == Mask::Low_face ? 1 : 0);
+								return fu < side && fv < side ? fv * side + fu : -1;
+							}();
+							const bool room_front = front >= 0 && !Ring::Is_wall(ring, static_cast<size_t>(front))
+													&& Grid::Dist(grid[static_cast<size_t>(front)]) == 0;
 							if (!veto_roof && !is_spill && ci >= 0 && ring != nullptr
-								&& Ring::Is_wall(ring, static_cast<size_t>(ci))) {
+								&& Ring::Is_wall(ring, static_cast<size_t>(ci)) && !room_front) {
 								srow[x] = static_cast<unsigned char>(Mask::Shell_face);
 								continue;
+							}
+							// A face looking onto apron (outside, reached only by escaping) faces away from an interior light's
+							// room.
+							if (veto_roof && front >= 0 && Ring::Is_apron(ring, static_cast<size_t>(front))) {
+								srow[x]  = static_cast<unsigned char>(Mask::Roof);
+								sdark[x] = 1;
+								row_dark = true;
+								continue;
+							}
+							// A spill's side face running out from the opening's jamb along the fan (its cell beside the mouth, its
+							// front inside it) is only grazed: the light leaving the opening runs past it.
+							if (is_spill && coned && front >= 0 && (m == Mask::Low_face ? cone_dy : cone_dx) == 0) {
+								const int  ru    = ci % side - grid_rt;
+								const int  rv    = ci / side - grid_rt;
+								const bool along = ru * cone_dx + rv * cone_dy >= 0;
+								if (along && Cone_perp(ru, rv, cone_dx, cone_dy, cone_mouth) > 0
+									&& Cone_perp(front % side - grid_rt, front / side - grid_rt, cone_dx, cone_dy, cone_mouth)
+											   == 0) {
+									srow[x]  = static_cast<unsigned char>(Mask::Roof);
+									sdark[x] = 1;
+									row_dark = true;
+									continue;
+								}
 							}
 							// A light level with or behind the face's plane cannot reach it.
 							// Stairwell steps ignore facing (the steps below take the plain field): a face on a well cell stays.
@@ -6957,6 +7397,10 @@ namespace NaturalLight {
 					continue;
 				}
 				if (row_dark && sdark[static_cast<size_t>(x)] != 0) {
+					continue;
+				}
+				if (Splat_window_parts
+					&& !window_part(x, y, roofrow != nullptr ? roofrow[x] : Mask::Clear, kindrow != nullptr ? kindrow[x] : -1)) {
 					continue;
 				}
 				// The branches below decide per light kind (veto / spill /
@@ -7060,7 +7504,7 @@ namespace NaturalLight {
 				// A top is one unit, reached if any of its own cells (or those beside it) is: a rampart
 				// straddling the roof's edge split dark at the cell row its top crosses onto the apron.
 				const int  ti_top    = obj_top && ring != nullptr && sprites != nullptr ? top_owner(x, y) : -1;
-				const bool unit_top  = ti_top >= 0 && sprites[ti_top].fz / 4 < 5 * (light_floor_storey + 1);
+				const bool unit_top  = ti_top >= 0 && !above_light_floor(sprites[ti_top]);
 				auto       top_cells = [&](auto&& fn) {
                     const Sprite_box& s      = sprites[ti_top];
                     const int         half_t = c_tilesize / 2;
@@ -7247,7 +7691,7 @@ namespace NaturalLight {
 				if (veto_roof && Splat_deck_spill_storeys != 0 && kindrow != nullptr && sprites != nullptr
 					&& (kindrow[x] == Kind::Wall_face || pane_face || Kind::Is_object(kindrow[x]))) {
 					const int dob = face_owner(x, y);
-					const int dst = dob >= 0 ? sprites[dob].fz / 4 / 5 : -1;
+					const int dst = dob >= 0 ? base_storey(sprites[dob]) : -1;
 					if (dst > light_floor_storey && dst < 30 && ((Splat_deck_spill_storeys >> dst) & 1) != 0) {
 						continue;
 					}
@@ -7256,10 +7700,13 @@ namespace NaturalLight {
 					&& (kindrow[x] == Kind::Wall_face || pane_face
 						|| (Kind::Is_object(kindrow[x]) && roofrow != nullptr && Mask::Is_wall(roofrow[x])))
 					&& face_data && grid != nullptr && ring != nullptr) {
-					// A wall-marked object (a halfwall under a window) is its own face's owner.
+					// A wall-marked object (a halfwall under a window) is its own face's owner.  An object face is the art
+					// drawn there: a box painted later whose art leaves the pixel (a cart against a block) is not.
+					const int art_ob  = kindrow[x] == Kind::Wall_face || pane_face ? -1 : art_owner(x, y);
 					const int own     = kindrow[x] == Kind::Wall_face ? (wall_owner(x, y) >= 0 ? -1 : wall_foot_owner(x, y))
 										: pane_face                   ? top_owner(x, y)
-																	  : wall_owner(x, y, false);
+										: art_ob >= 0 && !sprites[art_ob].wall ? art_ob
+																			   : wall_owner(x, y, false);
 					face_zero_w       = -1.0f;
 					wf_buried         = -1;
 					int       fa      = wall_face_alpha(x, y, false, iside_px, own);
@@ -7386,7 +7833,7 @@ namespace NaturalLight {
 							// The plane rule judges the wall's own face only: a strip drawn over it is the face seen.
 							if (st < 0 && !face_behind_light(x, y)) {
 								own_face_a = wall_face_alpha(x, y, true);
-							} else if (st >= 0 && sprites[st].fz / 4 < 5 * (light_floor_storey + 1)) {
+							} else if (st >= 0 && !above_light_floor(sprites[st])) {
 								// The strip drawn over the wall is the face seen: read the slab's own edge.
 								own_face_a = wall_face_alpha(x, y, true, -1, st);
 							}
@@ -7460,15 +7907,14 @@ namespace NaturalLight {
 							// A unit standing ABOVE the room's ceiling (a crenellation on the roof, stamped with its
 							// wall's storey by the cap rule) is not on the light's floor, whatever its mark says.
 							const bool above_room = [&] {
-								int oi = ti_top >= 0 ? ti_top : top_owner(x, y);
-								if (oi < 0) {
-									oi = wall_owner(x, y);
-								}
-								return oi >= 0 && sprites[oi].fz / 4 >= 5 * (light_floor_storey + 1);
+								const int oi = ti_top >= 0 ? ti_top : owner_of(x, y, Owner::Mass);
+								return oi >= 0 && above_light_floor(sprites[oi]);
 							}();
+							// Seen from outside the light's room has no top storey (light_top_storey 0): its marks are
+							// all exterior and stay dark.
 							const bool own_floor = Mask::Is_tall(roofrow[x]) && roofrow[x] - Mask::Tall == light_floor_storey
-												   && face_data && grid != nullptr && footdx != nullptr && unit_reached()
-												   && !face_out && !above_room;
+												   && light_top_storey > light_floor_storey && face_data && grid != nullptr
+												   && footdx != nullptr && unit_reached() && !face_out && !above_room;
 							// A slab ABOVE the light's floor over a tile outside the fill is not the hall's; over a WALL tile it is
 							// that wall's top.
 							const bool slab_gnd = slab_s > light_floor_storey && slab_s < light_top_storey && kindrow != nullptr
@@ -7479,23 +7925,20 @@ namespace NaturalLight {
 							// Everything marked on that storey: floor, and the tables and wall shelves standing on it.
 							// Not the slab's thickness strip: that edge faces down into the stairwell, the light's own.
 							// Nor a top raised from below (the stairwell's top step): it stands in the light's own room.
-							const bool deck_spilled = !slab_edge && slab_s > light_floor_storey && slab_s < 30
-													  && ((Splat_deck_spill_storeys >> slab_s) & 1) != 0 &&
-													  [&] {
-														  int oi = wall_foot_owner(x, y);
-														  if (oi < 0) {
-															  oi = top_owner(x, y);
-														  }
-														  // Only IN the well (no floor of that storey over the foot's tile): a
-														  // ground wall's
-														  // top under the floor beside it is the floor's.  Grid::Flag marks holes
-														  // in the light's OWN floor only, not the one above it.
-														  if (oi < 0 || sprites[oi].fz / 4 >= 5 * slab_s) {
-															  return true;
-														  }
-														  const int ti = foot_tile(x, y);
-														  return ti < 0 || ceiling_over(static_cast<size_t>(ti)) < 5 * slab_s + 5;
-													  }();
+							const bool deck_spilled
+									= !slab_edge && slab_s > light_floor_storey && slab_s < 30
+									  && ((Splat_deck_spill_storeys >> slab_s) & 1) != 0 && [&] {
+											 int oi = owner_of(x, y, Owner::Foot);
+											 // Only IN the well (no floor of that storey over the foot's tile): a
+											 // ground wall's
+											 // top under the floor beside it is the floor's.  Grid::Flag marks holes
+											 // in the light's OWN floor only, not the one above it.
+											 if (oi < 0 || base_storey(sprites[oi]) >= slab_s) {
+												 return true;
+											 }
+											 const int ti = foot_tile(x, y);
+											 return ti < 0 || ceiling_over(static_cast<size_t>(ti)) < floor_lift(slab_s + 1);
+										 }();
 							if (deck_spilled) {
 								continue;
 							}
@@ -7834,7 +8277,7 @@ namespace NaturalLight {
 								if (obj_cap) {
 									forced = footdx != nullptr ? axis_feather(x, y, cap_axis, 1, object_alpha(x, y, 1)) : 0;
 									// A deck field above the cap's storey (a gatehouse roof's spill) never falls on it.
-									if (anchor_z > 5 * (roofrow[x] - Mask::Tall + 1)) {
+									if (anchor_z > floor_lift(roofrow[x] - Mask::Tall + 1)) {
 										forced = 0;
 									}
 								}
@@ -7895,76 +8338,76 @@ namespace NaturalLight {
 							// in a window gap, seen from inside): the outside view lights it whole, as a facade.
 							const bool outer_face
 									= slab_s > light_floor_storey && face_data && grid != nullptr && ring != nullptr
-									  && kindrow != nullptr &&
-									  [&] {
-										  int fs = obj_side;
-										  // A TOP on the building's edge (a halfwall in a window gap) is exposed like
-										  // the shell tops beside it: its wall cell borders open ground this light reaches.
-										  if (fs < 0 && (kindrow[x] == Kind::Object_top || Kind::Is_cap(kindrow[x]) || top_px)) {
-											  // Judged over the OWNER's footprint: a top's pixel feet straddle its tile's
-											  // edge, and half a halfwall top tested the room tile behind it.
-											  std::vector<int> tcs;
-											  int              oi = top_owner(x, y);
-											  if (oi < 0) {
-												  oi = wall_foot_owner(x, y);
-											  }
-											  if (oi >= 0) {
-												  const Sprite_box& s      = sprites[oi];
-												  const int         half_t = c_tilesize / 2;
-												  const int         ecu    = pos_cell(
-                                                          (static_cast<float>(s.fx + s.fz - half_t - foot_shift) - grid_u)
-                                                          * inv_cell);
-												  const int ecv = pos_cell(
-														  (static_cast<float>(s.fy + s.fz - half_t - foot_shift) - grid_v)
-														  * inv_cell);
-												  // The foot clamped into the footprint: across a 1-wide run the straddle is
-												  // folded back, along it each tile answers for itself (a shape over the
-												  // middle of a long halfwall darkens only the middle).
-												  const int fc = foot_cell(x, y);
-												  const int fu = fc >= 0 ? fc % side : ecu;
-												  const int fv = fc >= 0 ? fc / side : ecv;
-												  const int u  = std::clamp(fu, ecu - s.xts + 1, ecu);
-												  const int v  = std::clamp(fv, ecv - s.yts + 1, ecv);
-												  if (u >= 0 && v >= 0 && u < side && v < side) {
-													  tcs.push_back(v * side + u);
-												  }
-											  } else if (const int tc = foot_cell(x, y); tc >= 0) {
-												  tcs.push_back(tc);
-											  }
-											  const int tlo = oi >= 0 ? (sprites[oi].fz / 4 / 5) * 5 : 5 * (light_floor_storey + 1);
-											  for (const int tc : tcs) {
-												  if (opens_to_light(tc, tlo)) {
-													  return true;
-												  }
-											  }
-											  return false;
-										  }
-										  if (fs < 0 && kindrow[x] == Kind::Wall_face && !top_px) {
-											  fs = wall_face_side(x, y);
-											  // On the box's top surface there is no face (a slab mark hides the top kind).
-											  const int oi = fs >= 0 ? wall_owner(x, y) : -1;
-											  if (oi >= 0) {
-												  const Sprite_box& s = sprites[oi];
-												  if (std::min(s.fx + s.fz - x, s.fy + s.fz - y)
-													  >= s.fz + 4 * Fast_info(s.shape).get_3d_height()) {
-													  return false;
-												  }
-											  }
-										  }
-										  const int fc = fs >= 0 ? foot_cell(x, y) : -1;
-										  if (fc < 0) {
-											  return false;
-										  }
-										  // The very next cell: a face fronting another wall (an inner piece
-										  // against the outer wall) is buried, not an outer face.
-										  const int u = fc % side + (fs == 1 ? 1 : 0);
-										  const int v = fc / side + (fs == 0 ? 1 : 0);
-										  if (u >= side || v >= side) {
-											  return false;
-										  }
-										  const size_t ni = static_cast<size_t>(v) * side + u;
-										  return !Ring::Is_wall(ring, ni) && Grid::Dist(grid[ni]) != 0 && ceiling_over(ni) == 99;
-									  }();
+									  && kindrow != nullptr && [&] {
+											 int fs = obj_side;
+											 // A TOP on the building's edge (a halfwall in a window gap) is exposed like
+											 // the shell tops beside it: its wall cell borders open ground this light reaches.
+											 if (fs < 0 && (kindrow[x] == Kind::Object_top || Kind::Is_cap(kindrow[x]) || top_px)) {
+												 // Judged over the OWNER's footprint: a top's pixel feet straddle its tile's
+												 // edge, and half a halfwall top tested the room tile behind it.
+												 std::vector<int> tcs;
+												 int              oi = top_owner(x, y);
+												 if (oi < 0) {
+													 oi = wall_foot_owner(x, y);
+												 }
+												 if (oi >= 0) {
+													 const Sprite_box& s      = sprites[oi];
+													 const int         half_t = c_tilesize / 2;
+													 const int         ecu    = pos_cell(
+                                                             (static_cast<float>(s.fx + s.fz - half_t - foot_shift) - grid_u)
+                                                             * inv_cell);
+													 const int ecv = pos_cell(
+															 (static_cast<float>(s.fy + s.fz - half_t - foot_shift) - grid_v)
+															 * inv_cell);
+													 // The foot clamped into the footprint: across a 1-wide run the straddle is
+													 // folded back, along it each tile answers for itself (a shape over the
+													 // middle of a long halfwall darkens only the middle).
+													 const int fc = foot_cell(x, y);
+													 const int fu = fc >= 0 ? fc % side : ecu;
+													 const int fv = fc >= 0 ? fc / side : ecv;
+													 const int u  = std::clamp(fu, ecu - s.xts + 1, ecu);
+													 const int v  = std::clamp(fv, ecv - s.yts + 1, ecv);
+													 if (u >= 0 && v >= 0 && u < side && v < side) {
+														 tcs.push_back(v * side + u);
+													 }
+												 } else if (const int tc = foot_cell(x, y); tc >= 0) {
+													 tcs.push_back(tc);
+												 }
+												 const int tlo = oi >= 0 ? floor_lift(base_storey(sprites[oi]))
+																		 : floor_lift(light_floor_storey + 1);
+												 for (const int tc : tcs) {
+													 if (opens_to_light(tc, tlo)) {
+														 return true;
+													 }
+												 }
+												 return false;
+											 }
+											 if (fs < 0 && kindrow[x] == Kind::Wall_face && !top_px) {
+												 fs = wall_face_side(x, y);
+												 // On the box's top surface there is no face (a slab mark hides the top kind).
+												 const int oi = fs >= 0 ? wall_owner(x, y) : -1;
+												 if (oi >= 0) {
+													 const Sprite_box& s = sprites[oi];
+													 if (std::min(s.fx + s.fz - x, s.fy + s.fz - y)
+														 >= s.fz + 4 * Fast_info(s.shape).get_3d_height()) {
+														 return false;
+													 }
+												 }
+											 }
+											 const int fc = fs >= 0 ? foot_cell(x, y) : -1;
+											 if (fc < 0) {
+												 return false;
+											 }
+											 // The very next cell: a face fronting another wall (an inner piece
+											 // against the outer wall) is buried, not an outer face.
+											 const int u = fc % side + (fs == 1 ? 1 : 0);
+											 const int v = fc / side + (fs == 0 ? 1 : 0);
+											 if (u >= side || v >= side) {
+												 return false;
+											 }
+											 const size_t ni = static_cast<size_t>(v) * side + u;
+											 return !Ring::Is_wall(ring, ni) && Grid::Dist(grid[ni]) != 0 && ceiling_over(ni) == 99;
+										 }();
 							if (outer_face) {
 								bypass_field = true;
 								bare_dome_px
@@ -8017,10 +8460,10 @@ namespace NaturalLight {
 								if (o < 0) {
 									return false;
 								}
-								const int fl = sprites[o].fz / 4;
+								const int fl = base_lift(sprites[o]);
 								const int ft = fl + Fast_info(sprites[o].shape).get_3d_height();
-								return (fl < 5 * (spill_floor + 1) && ft > 5 * spill_floor)
-									   || (spill_floor >= 1 && ft == 5 * spill_floor && mountain_side(o));
+								return (fl < floor_lift(spill_floor + 1) && ft > floor_lift(spill_floor))
+									   || (spill_floor >= 1 && ft == floor_lift(spill_floor) && mountain_side(o));
 							};
 							own_face = on_floor(oi);
 							// The art drawn there may still be the floor's piece where the foot lookup found the course
@@ -8037,9 +8480,7 @@ namespace NaturalLight {
 								mo = wall_owner(x, y, false);
 							}
 							own_face = mountain_deck()
-									   || (mo >= 0
-										   && sprites[mo].fz / 4 + Fast_info(sprites[mo].shape).get_3d_height() == 5 * spill_floor
-										   && mountain_side(mo));
+									   || (mo >= 0 && top_lift(sprites[mo]) == floor_lift(spill_floor) && mountain_side(mo));
 						}
 						if (!own_face) {
 							continue;
@@ -8086,11 +8527,12 @@ namespace NaturalLight {
 				if (forced_a < 0 && !veto_roof && !is_spill && iside_px >= 0 && face_data && grid != nullptr && ring != nullptr
 					&& sprites != nullptr) {
 					const int oi = wall_owner(x, y);
-					const int fc = oi >= 0 && sprites[oi].fz / 4 >= 5 * (light_floor_storey + 1) ? foot_cell(x, y) : -1;
+					const int fc = oi >= 0 && above_light_floor(sprites[oi]) ? foot_cell(x, y) : -1;
 					if (fc >= 0) {
-						const int  u0  = fc % side + (iside_px == 1 ? 1 : 0);
-						const int  v0  = fc / side + (iside_px == 0 ? 1 : 0);
-						const bool gap = u0 < side && v0 < side && opens_to_light(v0 * side + u0, (sprites[oi].fz / 4 / 5) * 5);
+						const int  u0 = fc % side + (iside_px == 1 ? 1 : 0);
+						const int  v0 = fc / side + (iside_px == 0 ? 1 : 0);
+						const bool gap
+								= u0 < side && v0 < side && opens_to_light(v0 * side + u0, floor_lift(base_storey(sprites[oi])));
 						if (gap) {
 							const int   gdx   = x - sx;
 							const float dist2 = static_cast<float>(gdx) * static_cast<float>(gdx) + dy2;
@@ -8133,7 +8575,20 @@ namespace NaturalLight {
 				} else if (face_px && !shell_dome) {
 					// Shell = certified exterior masonry: whole-unit, all-side
 					// arrivals; an interior face reads its own room side only.
-					a = face_alpha(x, y, roofrow != nullptr && Mask::Is_shell(roofrow[x]), top_px, iside_px);
+					// Not for an opening's pool: it lights the room inside, never the facade outside it.
+					const bool shell_all = roofrow != nullptr && Mask::Is_shell(roofrow[x]) && !(pool_shaped && !top_px);
+					a                    = face_alpha(x, y, shell_all, top_px, iside_px);
+					if (a > 0 && pool_shaped && !top_px && roofrow != nullptr && Mask::Is_shell(roofrow[x]) && ring != nullptr
+						&& sprites != nullptr && kindrow != nullptr) {
+						int       pfs = -1;
+						int       poc = -1;
+						int       pob = -1;
+						const int pfc = face_front(x, y, pfs, poc, pob);
+						if (pfc >= 0 && !Ring::Is_wall(ring, static_cast<size_t>(pfc))
+							&& Grid::Dist(grid[static_cast<size_t>(pfc)]) == 0) {
+							a = 0;
+						}
+					}
 					// A sill top off the shell dome: its window's open tiles carry no arrival for the top read.
 					if (a <= 0 && sill_top && !veto_roof && !is_spill && sprites != nullptr) {
 						a = sill_fill(x, y);
@@ -8170,9 +8625,7 @@ namespace NaturalLight {
 							const int other = 1 - lo_fs;
 							// That face's own normal decides a fan: one pointing along the cone is never hit.
 							const bool other_backlit = is_spill && ((other == 0 && cone_dy > 0) || (other == 1 && cone_dx > 0));
-							a                        = lo_fs >= 0 && !other_backlit
-															   ? face_alpha(x, y, roofrow != nullptr && Mask::Is_shell(roofrow[x]), top_px, other)
-															   : 0;
+							a = lo_fs >= 0 && !other_backlit ? face_alpha(x, y, shell_all, top_px, other) : 0;
 						}
 					}
 					// A face looking straight into the next wall piece is buried: the sliver its art shows at the
@@ -8185,9 +8638,7 @@ namespace NaturalLight {
 							const int nu = fci % side + (iside_px == 1 ? 1 : 0);
 							const int nv = fci / side + (iside_px == 0 ? 1 : 0);
 							if (nu < side && nv < side && Ring::Is_wall(ring, static_cast<size_t>(nv) * side + nu)) {
-								a = std::max(
-										a,
-										face_alpha(x, y, roofrow != nullptr && Mask::Is_shell(roofrow[x]), top_px, 1 - iside_px));
+								a = std::max(a, face_alpha(x, y, shell_all, top_px, 1 - iside_px));
 							}
 						}
 					}
@@ -8214,8 +8665,8 @@ namespace NaturalLight {
 					// Except a face looking INTO the spill's own roofed room (a window's jamb on that storey): the fill
 					// reached the cell in front of it under a ceiling, so it is room-side, not facade.
 					if (is_spill && roofrow != nullptr && roofrow[x] == Mask::Shell_face && iside_px < 0 && !top_px
-						&& (anchor_z > 5 * light_top_storey
-							|| (light_floor_storey >= 1 && Viewer_ceiling_lift() <= 5 * light_floor_storey))
+						&& (anchor_z > floor_lift(light_top_storey)
+							|| (light_floor_storey >= 1 && Viewer_ceiling_lift() <= floor_lift(light_floor_storey)))
 						&& ![&] {
 							   // A wall-face pixel knows its own side and foot; an object-kind one (a halfwall stamped as
 							   // an object) carries the foot of whatever wall stands behind it, so ask its own box.
@@ -8474,24 +8925,61 @@ namespace NaturalLight {
 							}
 						}
 					} else {
+						// Is grid cell `c` under the footprint of the piece the pixel belongs to (its box, the art drawn there;
+						// a top's owner)?
+						auto piece_cell = [&](int c) {
+							for (const int o : {wall_owner(x, y, false), art_owner(x, y), obj_top ? top_owner(x, y) : -1}) {
+								const int oc = owner_cell(o);
+								if (oc >= 0 && c % side <= oc % side && c % side > oc % side - sprites[o].xts
+									&& c / side <= oc / side && c / side > oc / side - sprites[o].yts) {
+									return true;
+								}
+							}
+							return false;
+						};
 						// A solid on its own wall cell (a stair step) carries no fill: its face is reached when the fill
 						// touched that cell on the face's own side -- either visible side for a piece without face tags.
 						// Only a piece standing on the light's own floor: a pillar stacked a storey up is not that cell's.
 						const bool own_side_reached = [&] {
 							const int ob = wall_owner(x, y, false);
-							if (ob < 0 || sprites[ob].fz / 4 >= 5 * (light_floor_storey + 1)) {
+							if (ob < 0 || above_light_floor(sprites[ob])) {
 								return false;
 							}
 							const int fc = ring != nullptr && footdx != nullptr ? foot_cell(x, y) : -1;
 							if (fc < 0 || !Ring::Is_wall(ring, static_cast<size_t>(fc)) || escaped_only(fc)) {
 								return false;
 							}
+							// Its OWN cell: a foot rounding onto the wall beside it (a mountain against a castle wall)
+							// is that wall's, lit from the room behind.
+							if (!piece_cell(fc)) {
+								return false;
+							}
 							const unsigned char* const rc = ring + static_cast<size_t>(fc) * Ring::Bytes;
 							return (obj_side != 1 && Ring::Dist(rc[Ring::S]) != 0)
 								   || (obj_side != 0 && Ring::Dist(rc[Ring::E]) != 0);
 						}();
+						// A foot rounding off the piece onto another wall's cell (a mountain's edge against a castle wall)
+						// reads that wall's arrivals, which come from its far side unless the floor on the piece's side of it
+						// is in the fill.  Another step of the same stair is no other wall.
+						const bool foreign_wall_dark = [&] {
+							const int fc = ring != nullptr && footdx != nullptr ? foot_cell(x, y) : -1;
+							const int ob = wall_owner(x, y, false);
+							const int oc = owner_cell(ob);
+							if (fc < 0 || oc < 0 || !Ring::Is_wall(ring, static_cast<size_t>(fc)) || piece_cell(fc)) {
+								return false;
+							}
+							const int fu = fc % side;
+							const int fv = fc / side;
+							const int bu = fu - (fu > oc % side ? 1 : fu <= oc % side - sprites[ob].xts ? -1 : 0);
+							const int bv = fv - (fv > oc / side ? 1 : fv <= oc / side - sprites[ob].yts ? -1 : 0);
+							if (bu < 0 || bv < 0 || bu >= side || bv >= side || (bu == fu && bv == fv)) {
+								return false;
+							}
+							const size_t bi = static_cast<size_t>(bv) * side + bu;
+							return Ring::Is_wall(ring, bi) || Ring::Is_apron(ring, bi) || Grid::Dist(grid[bi]) == 0;
+						}();
 						if (!top_px
-							&& ((!unit_reached() && !own_side_reached) || obj_backlit()
+							&& ((!unit_reached() && !own_side_reached) || foreign_wall_dark || obj_backlit()
 								|| obj_face_buried(x, y, wall_owner(x, y, false), obj_side))) {
 							continue;
 						}
@@ -8511,21 +8999,22 @@ namespace NaturalLight {
 						}
 						const int tx = x - sx - ftmpl->x0;
 						// The lattice is the light's storey: an object wholly below its floor has no foot cell on it.
-						const int  oi = wall_owner(x, y, false);
-						const bool below
-								= oi >= 0
-								  && sprites[oi].fz / 4 + Fast_info(sprites[oi].shape).get_3d_height() <= 5 * light_floor_storey;
+						const int  oi    = wall_owner(x, y, false);
+						const bool below = oi >= 0 && top_lift(sprites[oi]) <= floor_lift(light_floor_storey);
 						a = foot_reads && !below && (roofrow == nullptr || roofrow[x] == Mask::Clear) ? foot_field(x, y)
 							: (trow != nullptr && tx >= 0 && tx < ftmpl->w)                           ? trow[x]
 																									  : 0;
 						// Its foot on its own wall cell reads no floor: take that cell's arrival on the face's side.
+						// Without face tags, the brighter of its two visible sides (as own_side_reached accepts either).
 						if (!top_px && own_side_reached) {
-							const int fc = foot_cell(x, y);
-							a            = std::max(
-                                    a, cell_dome(
-                                               fc, Ring::Dist(
-                                                           ring[static_cast<size_t>(fc) * Ring::Bytes
-                                                                + (obj_side == 0 ? Ring::S : Ring::E)])));
+							const int                  fc = foot_cell(x, y);
+							const unsigned char* const rc = ring + static_cast<size_t>(fc) * Ring::Bytes;
+							if (obj_side != 1) {
+								a = std::max(a, cell_dome(fc, Ring::Dist(rc[Ring::S])));
+							}
+							if (obj_side != 0) {
+								a = std::max(a, cell_dome(fc, Ring::Dist(rc[Ring::E])));
+							}
 						}
 						// A top standing on its own WALL cell (a stair step's cap) is a wall top: the field reads 0
 						// there and blended a dark spot in; take the wall's arrival like the shell tops.
@@ -8574,18 +9063,15 @@ namespace NaturalLight {
 							return false;
 						}
 						// The owner must stand under the pixel's own foot (a floor over a wall beside it is not that wall's top).
-						int oi = wall_foot_owner(x, y);
-						if (oi < 0) {
-							oi = top_owner(x, y);
-						}
+						int oi = owner_of(x, y, Owner::Foot);
 						// A flat item lying on that top (straw, a rug) is not what the floor is: its pixels belong to
 						// the top under it, or the item's outline would show as a blob reading the other way.
-						const bool flat_item = oi >= 0 && sprites[oi].fz / 4 == 5 * light_floor_storey
+						const bool flat_item = oi >= 0 && base_lift(sprites[oi]) == floor_lift(light_floor_storey)
 											   && Fast_info(sprites[oi].shape).get_3d_height() <= 1 && !sprites[oi].building
 											   && !Fast_info(sprites[oi].shape).is_floor(sprites[oi].frame);
 						if (!flat_item
-							&& (oi < 0 || sprites[oi].fz / 4 >= 5 * light_floor_storey
-								|| sprites[oi].fz / 4 + Fast_info(sprites[oi].shape).get_3d_height() > 5 * light_floor_storey)) {
+							&& (oi < 0 || base_storey(sprites[oi]) >= light_floor_storey
+								|| top_lift(sprites[oi]) > floor_lift(light_floor_storey))) {
 							return false;
 						}
 						// Only IN the well.  A ground block under ordinary floor -- even right beside the well -- is
@@ -8605,7 +9091,7 @@ namespace NaturalLight {
 						const int pfy = foot_y(x, y);
 						for (int i = 0; i < nsprites; ++i) {
 							const Sprite_box& s = sprites[i];
-							if (s.fz / 4 != 5 * light_floor_storey || !Fast_info(s.shape).is_door()) {
+							if (base_lift(s) != floor_lift(light_floor_storey) || !Fast_info(s.shape).is_door()) {
 								continue;
 							}
 							const int ddx = s.fx + s.fz - pfx;
@@ -8663,6 +9149,43 @@ namespace NaturalLight {
 						dist2         = static_cast<float>(fdx) * static_cast<float>(fdx)
 								+ static_cast<float>(fdy) * static_cast<float>(fdy);
 					}
+					// The wash is measured on screen, where a surface above one storey is drawn further up-left: it read
+					// an upper storey's walls and its roof as nearer to a light west or north of the building (and
+					// farther from one south or east) than they stand.  Measured where a one-storey building's own would
+					// be drawn.  A roof that much higher is also seen from below at a flatter angle: for each storey, the
+					// cover on the straight line between its tile and the light counts once more.
+					if (!veto_roof && !is_spill && roofrow != nullptr && footdx != nullptr
+						&& (roofrow[x] == Mask::Roof || (Mask::Is_tall(roofrow[x]) && roofrow[x] > Mask::Tall))) {
+						// Whole storeys: an upper wall's own storey; a roof's above the storey it covers.
+						const int storeys = roofrow[x] == Mask::Roof ? (foot_x(x, y) - x) / 4 / 5 - 1 : roofrow[x] - Mask::Tall;
+						const int extra   = 4 * 5 * storeys;
+						if (extra > 0) {
+							const int shift = Splat_emit_shift > 0 ? Splat_emit_shift : 0;
+							const int hx    = x + extra - (sx + shift);
+							const int hy    = y + extra - (sy + shift);
+							float     hd    = std::sqrt(
+                                    static_cast<float>(hx) * static_cast<float>(hx)
+                                    + static_cast<float>(hy) * static_cast<float>(hy));
+							if (roofrow[x] == Mask::Roof && grid != nullptr) {
+								const int ci = foot_cell(x, y);
+								if (ci >= 0) {
+									const int du      = grid_rt - ci % side;
+									const int dv      = grid_rt - ci / side;
+									const int n       = std::max(std::abs(du), std::abs(dv));
+									int       covered = 0;
+									for (int i = 0; i < n; ++i) {
+										const int u = ci % side + static_cast<int>(std::lround(static_cast<float>(du * i) / n));
+										const int v = ci / side + static_cast<int>(std::lround(static_cast<float>(dv * i) / n));
+										if (ceiling_over(static_cast<size_t>(v) * side + u) != 99) {
+											++covered;
+										}
+									}
+									hd += static_cast<float>(c_tilesize * storeys * covered);
+								}
+							}
+							dist2 = hd * hd;
+						}
+					}
 					a = 0;
 					if (dist2 <= rr) {
 						a = static_cast<int>(amp * free_dome(dist2) + 0.5f);
@@ -8713,6 +9236,53 @@ namespace NaturalLight {
 						}
 					}
 				}
+				// The dome an outdoor light gives the facade and whole units ignores the building between them.  On the
+				// light's floor a south / east face takes no more than the fill brings to the tile in front of it: the
+				// straight wash when it looks toward the light and the fill came straight, else the fill's own arrival
+				// at the path's length (round a gate block's corner it is lit, behind a house dark).
+				// A piece raised above the light's storey (an upper storey's wall, crenellations) falls off the same way
+				// when turned away; over solid masonry (a rampart's mass under its crenellations), which tells nothing,
+				// it keeps the wash.  Facing the light it is washed.  A unit (a sill top, a tree) takes only as much as
+				// its fill reached it without a long way round.
+				if (a > 0 && shell_dome && !top_px && !pane_px && grid != nullptr && ring != nullptr && sprites != nullptr
+					&& kindrow != nullptr) {
+					int fs = -1;
+					int oc = -1;
+					int ob = -1;
+					int fc = face_front(x, y, fs, oc, ob);
+					// A buried face's sliver at the seam belongs to the run's other face.
+					if (fc >= 0 && Ring::Is_wall(ring, static_cast<size_t>(fc))) {
+						fs          = 1 - fs;
+						const int u = oc % side + (fs == 1 ? 1 : 0);
+						const int v = oc / side + (fs == 0 ? 1 : 0);
+						fc          = u < side && v < side ? v * side + u : -1;
+					}
+					// A jamb looking into a window is one of the window's parts, washed like its sill.
+					const int  jst  = roofrow != nullptr && Mask::Is_tall(roofrow[x]) ? roofrow[x] - Mask::Tall : 0;
+					const bool jamb = fc >= 0 && opening_on(fc, jst);
+					if (fs >= 0 && !jamb) {
+						const bool away   = oc >= 0 && (fs == 1 ? grid_rt <= oc % side : grid_rt <= oc / side);
+						const bool raised = ob >= 0 && base_lift(sprites[ob]) >= floor_lift(light_floor_storey + 1);
+						const bool front  = fc >= 0 && !Ring::Is_wall(ring, static_cast<size_t>(fc));
+						if (away && front) {
+							const int d = Grid::Dist(grid[static_cast<size_t>(fc)]);
+							if (d != 0) {
+								a = std::min(a, cell_dome(fc, d));
+							} else if (!raised || !floor_mass(fc)) {
+								a = 0;
+							}
+						} else if (away && !raised) {
+							a = 0;
+						} else if (front && !raised) {
+							a = std::min(a, reach_cap(fc, 0));
+						}
+					} else {
+						const int uc = owner_cell(top_owner(x, y));
+						if (uc >= 0 && Grid::Dist(grid[static_cast<size_t>(uc)]) != 0) {
+							a = std::min(a, reach_cap(uc, a));
+						}
+					}
+				}
 				// A floor slab's thickness strip is facade: read like the faces above and below it (the gallery's
 				// halfwall, the hall's wall), not only by the z-blind field, which would leave a darker band between
 				// them.
@@ -8754,13 +9324,13 @@ namespace NaturalLight {
 					// (its stamped feet land in the passage below).
 					int pob = -1;
 					if (kindrow[x] != Kind::Ground && sprites != nullptr) {
-						pob = top_owner(x, y);
-						if (pob < 0) {
-							pob = face_owner(x, y);
-						}
+						pob = owner_of(x, y, Owner::Piece);
 					}
-					const bool own_band = pob < 0 || sprites[pob].fz / 4 < 5 * ((is_spill ? spill_floor : light_floor_storey) + 1);
-					bool       away     = own_band && turned_away(foot_cell(x, y));
+					// An item lying flat on the floor (a grate, a rug) shows no face onto the room.
+					const bool flat = pob >= 0 && top_lift(sprites[pob]) - base_lift(sprites[pob]) <= 1;
+					const bool own_band
+							= !flat && (pob < 0 || base_storey(sprites[pob]) <= (is_spill ? spill_floor : light_floor_storey));
+					bool away = own_band && turned_away(foot_cell(x, y));
 					// Or by its OWNER's footprint on the threshold: a low piece's band feet round onto the room cell.
 					const int pcell = own_band && !away ? owner_cell(pob) : -1;
 					if (pcell >= 0) {
@@ -8825,10 +9395,7 @@ namespace NaturalLight {
 					&& ring != nullptr && kindrow != nullptr && footdx != nullptr
 					&& (Kind::Is_object(kindrow[x]) || kindrow[x] == Kind::Object_top || Kind::Is_cap(kindrow[x]))) {
 					// By its OWNER's footprint: a low piece's band feet round onto the room cell in front of it.
-					int pob = top_owner(x, y);
-					if (pob < 0) {
-						pob = face_owner(x, y);
-					}
+					int       pob   = owner_of(x, y, Owner::Piece);
 					const int pcell = pob >= 0 ? owner_cell(pob) : foot_cell(x, y);
 					if (pcell >= 0) {
 						const int eu      = pcell % side;
@@ -8851,8 +9418,7 @@ namespace NaturalLight {
 							}
 						}
 						// Only a piece in the light's own storey's wall line: a rampart up on the wall stands above it.
-						const bool own_band
-								= pob < 0 || sprites[pob].fz / 4 < 5 * ((is_spill ? spill_floor : light_floor_storey) + 1);
+						const bool own_band = pob < 0 || base_storey(sprites[pob]) <= (is_spill ? spill_floor : light_floor_storey);
 						if (in_wall && back && !front && own_band) {
 							a = 0;
 						}
@@ -8883,7 +9449,7 @@ namespace NaturalLight {
 					if (sob < 0) {
 						sob = wall_owner(x, y, true, top_px || Kind::Is_cap(kindrow[x]) || kindrow[x] == Kind::Object_top);
 					}
-					if (sob >= 0 && sprites[sob].fz / 4 >= 5 * (light_floor_storey + 1)) {
+					if (sob >= 0 && above_light_floor(sprites[sob])) {
 						const float zw = face_zero_w;
 						int         wf = -1;
 						for (const int sd : {0, 1}) {
@@ -8898,10 +9464,8 @@ namespace NaturalLight {
 						// A top lies at its piece's top height, where its faces' upper edge fades to: the same value, no
 						// seam (and fixed -- the stamped feet of a top are not its height).
 						const bool  is_top = top_px || kindrow[x] == Kind::Object_top || Kind::Is_cap(kindrow[x]);
-						const float hl
-								= is_top ? static_cast<float>(sprites[sob].fz / 4 + Fast_info(sprites[sob].shape).get_3d_height())
-										 : foot_lift(x, y);
-						const float fade = std::clamp(1.0f - (hl - static_cast<float>(sprites[sob].fz / 4)) / 7.5f, 0.0f, 1.0f);
+						const float hl     = is_top ? static_cast<float>(top_lift(sprites[sob])) : foot_lift(x, y);
+						const float fade = std::clamp(1.0f - (hl - static_cast<float>(base_lift(sprites[sob]))) / 7.5f, 0.0f, 1.0f);
 						a                = static_cast<int>(static_cast<float>(a) * fade + 0.5f);
 					}
 				}
@@ -8912,7 +9476,7 @@ namespace NaturalLight {
 				// the course's base, or its glass would glow at the lamp's full value beside the dim wall top.
 				if (a > 0 && veto_roof && !is_spill && sprites != nullptr && kindrow != nullptr && footdx != nullptr
 					&& (kindrow[x] == Kind::Wall_face || pane_px)) {
-					const int floor = 5 * (light_floor_storey + 1);
+					const int floor = floor_lift(light_floor_storey + 1);
 					// The course's base: the wall box under the pixel, or for glass the window's own course -- the wall
 					// boxes on its footprint (its box covers only part of the art).
 					int base = -1;
@@ -8933,21 +9497,21 @@ namespace NaturalLight {
 								box_cell(sb, su, sv);
 								if (su - sb.xts < wu && wu - sprites[win].xts < su && sv - sb.yts < wv
 									&& wv - sprites[win].yts < sv) {
-									base = std::max(base, sb.fz / 4);
+									base = std::max(base, base_lift(sb));
 								}
 							}
 							// A window standing on the storey below's block (a hall-high window on the ground course) has
 							// no course box of its own under it: its course starts at its own lift.
 							if (base < floor) {
-								base = sprites[win].fz / 4;
+								base = base_lift(sprites[win]);
 							}
 							pane_course_memo[win] = base;
 						}
 					} else {
 						const int wob = wall_owner(x, y);
-						base          = wob >= 0 ? sprites[wob].fz / 4 : -1;
+						base          = wob >= 0 ? base_lift(sprites[wob]) : -1;
 					}
-					if (base >= floor && base < 5 * light_top_storey) {
+					if (base >= floor && base < floor_lift(light_top_storey)) {
 						const float fade = std::clamp(1.0f - (foot_lift(x, y) - static_cast<float>(base)) / 7.5f, 0.0f, 1.0f);
 						a                = static_cast<int>(static_cast<float>(a) * fade + 0.5f);
 					}
@@ -8959,14 +9523,11 @@ namespace NaturalLight {
 					&& (kindrow[x] != Kind::Ground || pane_px)) {
 					// A shell top (a sill in the wall line) is its piece's, whatever art lands over it.
 					const bool shell_top = roofrow != nullptr && roofrow[x] == Mask::Shell_top;
-					int        ob        = shell_top ? top_owner(x, y) : art_owner(x, y);
+					int        ob        = shell_top ? top_owner(x, y) : -1;
 					if (ob < 0) {
-						ob = shell_top ? art_owner(x, y) : top_owner(x, y);
+						ob = owner_of(x, y, Owner::Drawn);
 					}
-					if (ob < 0) {
-						ob = face_owner(x, y);
-					}
-					if (ob >= 0 && sprites[ob].fz / 4 >= 5 * light_top_storey) {
+					if (ob >= 0 && above_light_ceiling(sprites[ob])) {
 						// A loose top up there is out of reach; a face (the upper part of a tall wall the light reaches
 						// below) fades with its height above the light's ceiling over about a storey and a half -- cut
 						// off flat at the floor line it looked unnatural, fully lit too.  So does a shell top in that
@@ -8986,7 +9547,7 @@ namespace NaturalLight {
 														 : (sprites[ob].yts > sprites[ob].xts ? 1 : 0);
 							if (oc >= 0 && fs >= 0) {
 								const int fc = face_front_cell(oc % side, oc / side, fs);
-								if (fc >= 0 && ceiling_over(static_cast<size_t>(fc)) <= sprites[ob].fz / 4) {
+								if (fc >= 0 && ceiling_over(static_cast<size_t>(fc)) <= base_lift(sprites[ob])) {
 									fade = 0.0f;
 								}
 							}
@@ -9005,12 +9566,20 @@ namespace NaturalLight {
 						ob = art_owner(x, y, true);
 					}
 					if (ob < 0) {
-						ob = top_owner(x, y);
+						ob = owner_of(x, y, Owner::Piece);
 					}
-					if (ob < 0) {
-						ob = face_owner(x, y);
+					// A piece carried by one standing on the spill's storey (a book on a high wall shelf) is that storey's.
+					if (ob >= 0 && !sprites[ob].wall && !sprites[ob].building) {
+						const auto rng = sprites_at(x, y);
+						for (int depth = 0; depth < 4 && base_storey(sprites[ob]) > spill_floor; ++depth) {
+							const int sup = support_under(ob, rng);
+							if (sup < 0) {
+								break;
+							}
+							ob = sup;
+						}
 					}
-					if (ob >= 0 && sprites[ob].fz / 4 >= 5 * (spill_floor + 1)) {
+					if (ob >= 0 && base_storey(sprites[ob]) > spill_floor) {
 						a = 0;
 					}
 				}
@@ -9028,6 +9597,22 @@ namespace NaturalLight {
 						}
 						const int below = yy <= y1 ? roofpix[static_cast<size_t>(yy) * roof_lw + x] : -1;
 						recess          = below == Mask::Face_south || below == Mask::Face_east;
+						// One piece, one answer: the column under part of a top shows another face (the shutter's, the
+						// facade's), which split the sill along its diagonal.  Its own camera-facing side decides --
+						// east along a north-south run, south along an east-west one -- looking into the room.
+						if (!recess && grid != nullptr && ring != nullptr && sprites != nullptr) {
+							const int so = top_owner(x, y);
+							const int sc = so >= 0 ? owner_cell(so) : -1;
+							if (sc >= 0) {
+								const bool ns = sprites[so].yts > sprites[so].xts;
+								const int  fu = sc % side + (ns ? 1 : 0);
+								const int  fv = sc / side + (ns ? 0 : 1);
+								if (fu < side && fv < side) {
+									const size_t fi = static_cast<size_t>(fv) * side + fu;
+									recess          = !Ring::Is_wall(ring, fi) && ceiling_over(fi) != 99;
+								}
+							}
+						}
 					}
 					if (!recess && iside_px >= 0 && ring != nullptr && grid != nullptr && footdx != nullptr) {
 						const int ci = foot_cell(x, y);
@@ -9055,12 +9640,8 @@ namespace NaturalLight {
 				if (a > 0 && pool_shaped && kindrow != nullptr && sprites != nullptr
 					&& (top_px || kindrow[x] == Kind::Object_top || Kind::Is_cap(kindrow[x])
 						|| (roofrow != nullptr && Mask::Is_tall(roofrow[x])))) {
-					int tob = top_owner(x, y);
-					if (tob < 0) {
-						tob = wall_owner(x, y);
-					}
-					if (tob >= 0 && sprites[tob].fz / 4 + Fast_info(sprites[tob].shape).get_3d_height() >= 5 * (spill_floor + 1)
-						&& !rises_into_well(tob)) {
+					int tob = owner_of(x, y, Owner::Mass);
+					if (tob >= 0 && top_lift(sprites[tob]) >= floor_lift(spill_floor + 1) && !rises_into_well(tob)) {
 						a = 0;
 					}
 				}
@@ -9071,12 +9652,9 @@ namespace NaturalLight {
 						|| (roofrow != nullptr && (roofrow[x] == Mask::Face_south || roofrow[x] == Mask::Face_east)))
 					&& kindrow[x] != Kind::Object_top && !Kind::Is_cap(kindrow[x])) {
 					// By its OWNER's footprint: a low piece's band feet round onto the room cell in front of it.
-					const int wu  = grid_rt + Splat_pool_wdx;
-					const int wv  = grid_rt + Splat_pool_wdy;
-					int       pob = top_owner(x, y);
-					if (pob < 0) {
-						pob = face_owner(x, y);
-					}
+					const int wu    = grid_rt + Splat_pool_wdx;
+					const int wv    = grid_rt + Splat_pool_wdy;
+					int       pob   = owner_of(x, y, Owner::Piece);
 					const int pcell = pob >= 0 ? owner_cell(pob) : foot_cell(x, y);
 					if (pcell >= 0) {
 						const int eu  = pcell % side;
@@ -9093,9 +9671,7 @@ namespace NaturalLight {
 				// The rock's art stands on the ground, and its foot read sat 4px per lift off the cone -- an offset fan.
 				if (is_spill && spill_floor >= 1 && sprites != nullptr && ftmpl != nullptr && trow != nullptr) {
 					const int mo = art_owner(x, y);
-					if (mountain_deck()
-						|| (mo >= 0 && sprites[mo].fz / 4 + Fast_info(sprites[mo].shape).get_3d_height() == 5 * spill_floor
-							&& mountain_side(mo))) {
+					if (mountain_deck() || (mo >= 0 && top_lift(sprites[mo]) == floor_lift(spill_floor) && mountain_side(mo))) {
 						const int tx = x - sx - ftmpl->x0;
 						a            = (tx >= 0 && tx < ftmpl->w) ? trow[x] : 0;
 					}
@@ -9808,17 +10384,38 @@ namespace NaturalLight {
 			}
 			return false;
 		};
-		// Over its whole footprint: a piece reaching into the wall line under the storey's floor carries that floor.
-		auto open_sky_above = [&](int top) {
+		// A storey's floor (or roof) lying over any tile of the footprint within the storey above `top`: a piece
+		// reaching into the wall line under that floor carries it.  What else stands on part of its top (an arch over
+		// a gate passage, battlements) leaves the rest open: the anchor tile decides for those.
+		auto floor_on_top = [&](int top) {
 			const TileRect fp = obj->get_footprint();
 			for (int ty = fp.y; ty < fp.y + fp.h; ++ty) {
 				for (int tx = fp.x; tx < fp.x + fp.w; ++tx) {
-					if (static_cover_above(tx, ty, top)) {
-						return false;
+					const int        wtx = ((tx % c_num_tiles) + c_num_tiles) % c_num_tiles;
+					const int        wty = ((ty % c_num_tiles) + c_num_tiles) % c_num_tiles;
+					Map_chunk* const ch  = map->get_chunk_safely(wtx / c_tiles_per_chunk, wty / c_tiles_per_chunk);
+					if (ch == nullptr) {
+						continue;
+					}
+					Object_iterator it(ch->get_objects());
+					Game_object*    o;
+					while ((o = it.get_next()) != nullptr) {
+						if (o == obj || o->as_actor() != nullptr || o->is_dragable()) {
+							continue;
+						}
+						const Shape_info& oi = Fast_info(o->get_shapenum());
+						if ((oi.is_floor(o->get_framenum()) || oi.is_roof(o->get_framenum())) && o->get_lift() >= top
+							&& o->get_lift() < top + 5 && o->get_footprint().has_world_point(wtx, wty)) {
+							return true;
+						}
 					}
 				}
 			}
-			return true;
+			return false;
+		};
+		auto open_sky_above = [&](int top) {
+			const Tile_coord t = obj->get_tile();
+			return !static_cover_above(t.tx, t.ty, top) && !floor_on_top(top);
 		};
 		// Covered only by low caps (battlements) resting on `top` that are open to the sky.
 		auto capped_open_sky = [&](int top) {
@@ -9852,7 +10449,7 @@ namespace NaturalLight {
 				}
 				capped = true;
 			}
-			return capped;
+			return capped && !floor_on_top(top);
 		};
 		// Is this absolute tile under a roof ABOVE `z`?  The engine's own roof map
 		// -- unlike the blocked-column probes it is not fooled by walls standing on
@@ -10440,6 +11037,146 @@ namespace NaturalLight {
                     }
                 }
             }
+		};
+		// A lower structure's exposed block, from any viewpoint: its top a deck (Tall/Slab + storey), its faces Low_face.
+		auto stamp_lower_wall_top = [&](int top) {
+			// A lower structure's exposed wall (gate passage side wall): its flat
+			// TOP is deck level, storey-gated like the roof beside it, or the
+			// ground light filling the passage below paints it in spots.
+			// COVERED under the viewer's ceiling it is the floor of the viewer's storey (a room
+			// built on 5-high blocks): the interior Slab mark, as the floor tiles beside it.
+			const int  ts       = storey_of(top);
+			const bool top_slab = ts >= 1 && !open_sky_above(top) && !capped_open_sky(top);
+			// Hiding the roof over the viewer changes what is drawn, not what a face is: street faces stay facade.
+			uint32_t fx_s_open = 0;
+			uint32_t fx_e_open = 0;
+			if (top_slab && NaturalLight::Object_is_wall_face(obj)) {
+				faces_exterior(true, nullptr, nullptr, nullptr, nullptr, &fx_s_open, &fx_e_open);
+			}
+			frame->paint_rle_transformed(roof_light_mask, sx, sy, roof_clear);
+			// From the footprint, as the kind mask's Object_top: wall art rarely fills its box.
+			// Art overhanging up/left of the top is outline over the neighbour's top, not a face.
+			const TileRect wfp    = obj->get_footprint();
+			const int      top_x1 = sx - 4 * top;
+			const int      top_y1 = sy - 4 * top;
+			const int      top_x0 = std::min(top_x1 - wfp.w * c_tilesize + 1, sx - frame->get_xleft());
+			const int      top_y0 = std::min(top_y1 - wfp.h * c_tilesize + 1, sy - frame->get_yabove());
+			const TileRect top_rect(top_x0, top_y0, top_x1 - top_x0 + 1, top_y1 - top_y0 + 1);
+			{
+				Image_buffer::ClipRectSave clipsave(roof_light_mask);
+				const TileRect             r = top_rect.intersect(clipsave.Rect());
+				if (r.w > 0 && r.h > 0) {
+					roof_light_mask->set_clip(r.x, r.y, r.w, r.h);
+					frame->paint_rle_transformed(roof_light_mask, sx, sy, top_slab ? roof_slab[ts] : roof_tall[ts]);
+				}
+			}
+			if (light_kind_mask) {
+				Image_buffer::ClipRectSave ksave(light_kind_mask);
+				const TileRect             kr = top_rect.intersect(ksave.Rect());
+				if (kr.w > 0 && kr.h > 0) {
+					light_kind_mask->set_clip(kr.x, kr.y, kr.w, kr.h);
+					paint_kind_ground();
+				}
+			}
+			// Faces carry their side and a foot inside their own wall cell (a block's raw-pixel foot
+			// lands up to 2.5 tiles up-left, in the passage), so each reads only the ground it faces.
+			{
+				const int                             bx = sx - frame->get_xleft();
+				const int                             by = sy - frame->get_yabove();
+				const int                             bw = frame->get_width();
+				const int                             bh = frame->get_height();
+				static std::unique_ptr<Image_buffer8> wscratch;
+				if (!wscratch || static_cast<int>(wscratch->get_width()) < bw || static_cast<int>(wscratch->get_height()) < bh) {
+					const int wsw = std::max(bw, wscratch ? static_cast<int>(wscratch->get_width()) : 0);
+					const int wsh = std::max(bh, wscratch ? static_cast<int>(wscratch->get_height()) : 0);
+					wscratch      = std::make_unique<Image_buffer8>(wsw, wsh);
+				}
+				wscratch->fill8(0, bw, bh, 0, 0);
+				frame->paint_rle_transformed(wscratch.get(), frame->get_xleft(), frame->get_yabove(), roof_set);
+				Image_buffer::ClipRectSave mclip(roof_light_mask);
+				const TileRect             mr    = mclip.Rect();
+				unsigned char*             mbits = roof_light_mask->get_bits();
+				const int                  mlw   = static_cast<int>(roof_light_mask->get_line_width());
+				const unsigned char*       wbits = wscratch->get_bits();
+				const int                  wlw   = static_cast<int>(wscratch->get_line_width());
+				const bool                 feet  = light_kind_mask && !light_foot_dx.empty();
+				const int                  fW    = feet ? static_cast<int>(light_kind_mask->get_width()) : 0;
+				const int                  fH    = feet ? static_cast<int>(light_kind_mask->get_height()) : 0;
+				const int                  f0x   = sx + 4 * obj->get_lift();
+				const int                  f0y   = sy + 4 * obj->get_lift();
+				const int                  zpx   = 4 * Fast_info(obj->get_shapenum()).get_3d_height();
+				// A side whose tiles beyond the footprint are solid over the block's height (the next piece of its wall
+				// run) is buried: the pixel its edge leaves along the corner is the other face's.
+				auto buried = [&](bool south_side) {
+					const int n = south_side ? wfp.w : wfp.h;
+					for (int k = 0; k < n; ++k) {
+						const int        tx = Light_tile_norm(south_side ? wfp.x + k : wfp.x + wfp.w);
+						const int        ty = Light_tile_norm(south_side ? wfp.y + wfp.h : wfp.y + k);
+						Map_chunk* const ch = map->get_chunk_safely(tx / c_tiles_per_chunk, ty / c_tiles_per_chunk);
+						for (int z = obj->get_lift(); z < top; ++z) {
+							if (ch == nullptr || !Light_occupied(ch, tx % c_tiles_per_chunk, ty % c_tiles_per_chunk, z)) {
+								return false;
+							}
+						}
+					}
+					return true;
+				};
+				const bool south_buried = buried(true);
+				const bool east_buried  = buried(false);
+				for (int v = 0; v < bh; ++v) {
+					const int py = by + v;
+					if (py < mr.y || py >= mr.y + mr.h) {
+						continue;
+					}
+					for (int u = 0; u < bw; ++u) {
+						const int px = bx + u;
+						if (px < mr.x || px >= mr.x + mr.w || wbits[static_cast<size_t>(v) * wlw + u] == 0) {
+							continue;
+						}
+						if (top_rect.has_point(px, py)) {
+							// Deck ground: its foot is the true ground 4px per z down-right, not a wall block's raw pixel.
+							if (feet && px < fW && py < fH) {
+								const int fx  = std::clamp(px + 4 * top, f0x - wfp.w * c_tilesize + 1, f0x);
+								const int fy  = std::clamp(py + 4 * top, f0y - wfp.h * c_tilesize + 1, f0y);
+								const int ddx = std::clamp(fx - px, -Foot_bias, Foot_bias - 1);
+								const int ddy = std::clamp(fy - py, -Foot_bias, Foot_bias - 1);
+								light_foot_dx[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddx + Foot_bias);
+								light_foot_dy[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddy + Foot_bias);
+							}
+							continue;
+						}
+						const int du = f0x - px;
+						const int dv = f0y - py;
+						const int s  = std::min(du, dv);
+						// Art may overhang the face plane by a pixel.
+						if (s < -1 || s > zpx) {
+							continue;
+						}
+						bool south = dv <= du;
+						if (south ? south_buried && !east_buried : east_buried && !south_buried) {
+							south = !south;
+						}
+						// Only this wall's own face plane, and only pixels no other surface has claimed.
+						unsigned char& mpx = mbits[static_cast<size_t>(py) * mlw + px];
+						if ((south ? du - dv > wfp.w * c_tilesize : dv - du > wfp.h * c_tilesize) || mpx != Mask::Clear) {
+							continue;
+						}
+						const int  fn   = south ? wfp.w : wfp.h;
+						const int  fi   = fn - 1 - std::clamp((south ? du - dv : dv - du) >> 3, 0, fn - 1);
+						const bool open = fi < 32 && ((south ? fx_s_open : fx_e_open) & (1u << fi)) != 0;
+						mpx             = static_cast<unsigned char>(open ? Mask::Shell_face : Mask::Low_face + (south ? 0 : 1));
+						if (feet && px < fW && py < fH) {
+							// 6px in from the face plane: inside the owner cell with or without the lattice's 3px shift.
+							const int fx  = south ? std::clamp(px + s, f0x - wfp.w * c_tilesize + 1, f0x - 4) : f0x - 6;
+							const int fy  = south ? f0y - 6 : std::clamp(py + s, f0y - wfp.h * c_tilesize + 1, f0y - 4);
+							const int ddx = std::clamp(fx - px, -Foot_bias, Foot_bias - 1);
+							const int ddy = std::clamp(fy - py, -Foot_bias, Foot_bias - 1);
+							light_foot_dx[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddx + Foot_bias);
+							light_foot_dy[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddy + Foot_bias);
+						}
+					}
+				}
+			}
 		};
 		// A pane is one face (Shell_face + Kind::Ground) -- but a closed door that lets light through keeps its
 		// thin top edge, as a solid one does.
@@ -11087,123 +11824,7 @@ namespace NaturalLight {
 				&& art_fills_box()
 				// A stair's top step is an object like the steps below it, lit by the storey it is climbed from.
 				&& !Light_step_from_floor(gwin->get_map(), obj, 5 * ((top - 1) / 5))) {
-				// A lower structure's exposed wall (gate passage side wall): its flat
-				// TOP is deck level, storey-gated like the roof beside it, or the
-				// ground light filling the passage below paints it in spots.
-				// COVERED under the viewer's ceiling it is the floor of the viewer's storey (a room
-				// built on 5-high blocks): the interior Slab mark, as the floor tiles beside it.
-				const int  ts       = storey_of(top);
-				const bool top_slab = ts >= 1 && !open_sky_above(top) && !capped_open_sky(top);
-				// Hiding the roof over the viewer changes what is drawn, not what a face is: street faces stay facade.
-				uint32_t fx_s_open = 0;
-				uint32_t fx_e_open = 0;
-				if (top_slab && NaturalLight::Object_is_wall_face(obj)) {
-					faces_exterior(true, nullptr, nullptr, nullptr, nullptr, &fx_s_open, &fx_e_open);
-				}
-				frame->paint_rle_transformed(roof_light_mask, sx, sy, roof_clear);
-				// From the footprint, as the kind mask's Object_top: wall art rarely fills its box.
-				// Art overhanging up/left of the top is outline over the neighbour's top, not a face.
-				const TileRect wfp    = obj->get_footprint();
-				const int      top_x1 = sx - 4 * top;
-				const int      top_y1 = sy - 4 * top;
-				const int      top_x0 = std::min(top_x1 - wfp.w * c_tilesize + 1, sx - frame->get_xleft());
-				const int      top_y0 = std::min(top_y1 - wfp.h * c_tilesize + 1, sy - frame->get_yabove());
-				const TileRect top_rect(top_x0, top_y0, top_x1 - top_x0 + 1, top_y1 - top_y0 + 1);
-				{
-					Image_buffer::ClipRectSave clipsave(roof_light_mask);
-					const TileRect             r = top_rect.intersect(clipsave.Rect());
-					if (r.w > 0 && r.h > 0) {
-						roof_light_mask->set_clip(r.x, r.y, r.w, r.h);
-						frame->paint_rle_transformed(roof_light_mask, sx, sy, top_slab ? roof_slab[ts] : roof_tall[ts]);
-					}
-				}
-				if (light_kind_mask) {
-					Image_buffer::ClipRectSave ksave(light_kind_mask);
-					const TileRect             kr = top_rect.intersect(ksave.Rect());
-					if (kr.w > 0 && kr.h > 0) {
-						light_kind_mask->set_clip(kr.x, kr.y, kr.w, kr.h);
-						paint_kind_ground();
-					}
-				}
-				// Faces carry their side and a foot inside their own wall cell (a block's raw-pixel foot
-				// lands up to 2.5 tiles up-left, in the passage), so each reads only the ground it faces.
-				{
-					const int                             bx = sx - frame->get_xleft();
-					const int                             by = sy - frame->get_yabove();
-					const int                             bw = frame->get_width();
-					const int                             bh = frame->get_height();
-					static std::unique_ptr<Image_buffer8> wscratch;
-					if (!wscratch || static_cast<int>(wscratch->get_width()) < bw
-						|| static_cast<int>(wscratch->get_height()) < bh) {
-						const int wsw = std::max(bw, wscratch ? static_cast<int>(wscratch->get_width()) : 0);
-						const int wsh = std::max(bh, wscratch ? static_cast<int>(wscratch->get_height()) : 0);
-						wscratch      = std::make_unique<Image_buffer8>(wsw, wsh);
-					}
-					wscratch->fill8(0, bw, bh, 0, 0);
-					frame->paint_rle_transformed(wscratch.get(), frame->get_xleft(), frame->get_yabove(), roof_set);
-					Image_buffer::ClipRectSave mclip(roof_light_mask);
-					const TileRect             mr    = mclip.Rect();
-					unsigned char*             mbits = roof_light_mask->get_bits();
-					const int                  mlw   = static_cast<int>(roof_light_mask->get_line_width());
-					const unsigned char*       wbits = wscratch->get_bits();
-					const int                  wlw   = static_cast<int>(wscratch->get_line_width());
-					const bool                 feet  = light_kind_mask && !light_foot_dx.empty();
-					const int                  fW    = feet ? static_cast<int>(light_kind_mask->get_width()) : 0;
-					const int                  fH    = feet ? static_cast<int>(light_kind_mask->get_height()) : 0;
-					const int                  f0x   = sx + 4 * obj->get_lift();
-					const int                  f0y   = sy + 4 * obj->get_lift();
-					const int                  zpx   = 4 * Fast_info(obj->get_shapenum()).get_3d_height();
-					for (int v = 0; v < bh; ++v) {
-						const int py = by + v;
-						if (py < mr.y || py >= mr.y + mr.h) {
-							continue;
-						}
-						for (int u = 0; u < bw; ++u) {
-							const int px = bx + u;
-							if (px < mr.x || px >= mr.x + mr.w || wbits[static_cast<size_t>(v) * wlw + u] == 0) {
-								continue;
-							}
-							if (top_rect.has_point(px, py)) {
-								// Deck ground: its foot is the true ground 4px per z down-right, not a wall block's raw pixel.
-								if (feet && px < fW && py < fH) {
-									const int fx  = std::clamp(px + 4 * top, f0x - wfp.w * c_tilesize + 1, f0x);
-									const int fy  = std::clamp(py + 4 * top, f0y - wfp.h * c_tilesize + 1, f0y);
-									const int ddx = std::clamp(fx - px, -Foot_bias, Foot_bias - 1);
-									const int ddy = std::clamp(fy - py, -Foot_bias, Foot_bias - 1);
-									light_foot_dx[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddx + Foot_bias);
-									light_foot_dy[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddy + Foot_bias);
-								}
-								continue;
-							}
-							const int du = f0x - px;
-							const int dv = f0y - py;
-							const int s  = std::min(du, dv);
-							// Art may overhang the face plane by a pixel.
-							if (s < -1 || s > zpx) {
-								continue;
-							}
-							const bool south = dv <= du;
-							// Only this wall's own face plane, and only pixels no other surface has claimed.
-							unsigned char& mpx = mbits[static_cast<size_t>(py) * mlw + px];
-							if ((south ? du - dv > wfp.w * c_tilesize : dv - du > wfp.h * c_tilesize) || mpx != Mask::Clear) {
-								continue;
-							}
-							const int  fn   = south ? wfp.w : wfp.h;
-							const int  fi   = fn - 1 - std::clamp((south ? du - dv : dv - du) >> 3, 0, fn - 1);
-							const bool open = fi < 32 && ((south ? fx_s_open : fx_e_open) & (1u << fi)) != 0;
-							mpx = static_cast<unsigned char>(open ? Mask::Shell_face : Mask::Low_face + (south ? 0 : 1));
-							if (feet && px < fW && py < fH) {
-								// 6px in from the face plane: inside the owner cell with or without the lattice's 3px shift.
-								const int fx  = south ? std::clamp(px + s, f0x - wfp.w * c_tilesize + 1, f0x - 4) : f0x - 6;
-								const int fy  = south ? f0y - 6 : std::clamp(py + s, f0y - wfp.h * c_tilesize + 1, f0y - 4);
-								const int ddx = std::clamp(fx - px, -Foot_bias, Foot_bias - 1);
-								const int ddy = std::clamp(fy - py, -Foot_bias, Foot_bias - 1);
-								light_foot_dx[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddx + Foot_bias);
-								light_foot_dy[static_cast<size_t>(py) * fW + px] = static_cast<unsigned char>(ddy + Foot_bias);
-							}
-						}
-					}
-				}
+				stamp_lower_wall_top(top);
 				return;
 			} else if (
 					!roof_like && top < 5 && !open_sky_above(top) && Fast_info(obj->get_shapenum()).is_solid()
@@ -11248,9 +11869,9 @@ namespace NaturalLight {
 			if (roof_like && !is_roof_shape && open_sky_above(top)) {
 				// Object on an open-sky deck: Tall + storey, as in the inside
 				// branch; a cap on a solid wall with no floor-roof at its base
-				// stays a whole unit.
+				// stays a whole unit.  A loose item (a cannon on the wall walk) is no cap: it stands on the deck.
 				tall_exterior = true;
-				if (!solid_below() || floor_at_base()) {
+				if (!solid_below() || floor_at_base() || obj->is_dragable()) {
 					tall_storey = storey_of(obj->get_lift());
 				}
 			} else if (roof_like && !is_roof_shape) {
@@ -11283,8 +11904,19 @@ namespace NaturalLight {
 				// cover it is a wall in the building's shell -- mark its face
 				// (Shell_face), except window panes and door leaves, which keep
 				// glowing with the light behind them.
+				// A block one storey high (a gate passage's thick side wall) is a lower structure, as seen from inside:
+				// its top a deck, its faces lit by the room they look into.  Not a tree or a lamppost (art filling its
+				// box), nor a stair's top step.
+				const Shape_info& binfo = Fast_info(obj->get_shapenum());
+				if (top <= 5 && (open_sky_above(top) || capped_open_sky(top)) && !gwin->is_in_dungeon() && binfo.is_solid()
+					&& !binfo.is_floor(obj->get_framenum()) && !binfo.is_door() && !obj->is_dragable() && !binfo.is_light_source()
+					&& art_fills_box() && !Light_step_from_floor(gwin->get_map(), obj, 5 * ((top - 1) / 5))) {
+					stamp_lower_wall_top(top);
+					return;
+				}
 				if (open_sky_above(top)) {
-					tall_exterior = true;
+					// A stair's top step is an object like the steps below it, as seen from inside.
+					tall_exterior = !Light_step_from_floor(gwin->get_map(), obj, 5 * ((top - 1) / 5));
 				} else {
 					const Shape_info& winfo = Fast_info(obj->get_shapenum());
 					// Light-passing wall pieces (window walls, grates) are Shell_face like
@@ -11314,6 +11946,15 @@ namespace NaturalLight {
 				// A LIGHT SOURCE is not shell: Shell_face is unconditionally dark and a
 				// torch at a doorway masked itself out.
 				if (!Fast_info(obj->get_shapenum()).is_light_source()) {
+					// A sill (an opening resting on it) has a top the room's light crosses, as seen from inside and as an
+					// upper storey's sill from outside.
+					const Tile_coord ltile = obj->get_tile();
+					if (opening_above_at(ltile.tx, ltile.ty, top)
+						&& faces_exterior(
+								true, &shell_s_in, &shell_e_in, &shell_s_bits, &shell_e_bits, &shell_s_open, &shell_e_open)) {
+						paint_shell_face(true, shell_s_bits, shell_e_bits, true, true, shell_s_open, shell_e_open);
+						return;
+					}
 					frame->paint_rle_transformed(roof_light_mask, sx, sy, roof_face);
 					return;
 				}
@@ -11375,7 +12016,7 @@ namespace NaturalLight {
 		const int          tier      = Light_tier(brightness);
 		const int          elevation = (Fast_info(light_obj->get_shapenum()).get_3d_height() * c_tilesize) / 2;
 		const int          rt        = Light_grid_rt(radius);
-		const Tile_coord   ltile     = light_obj->get_tile();
+		const Tile_coord   ltile     = Light_origin(light_obj);
 		// Under a roof the light keeps roof pixels dark; in the open it lights nearby house roofs.
 		const bool under_roof = Light_beneath_roof(light_obj);
 		// The wall ring is the window/wall-line light of the veto field.  It is off only for a light under a roof
@@ -11400,7 +12041,12 @@ namespace NaturalLight {
 		if (queue_main) {
 			int sx = 0;
 			int sy = 0;
-			gwin->get_shape_location(light_obj, sx, sy);
+			// The object's own location keeps a carried light on its carrier's smooth-scroll offset.
+			if (ltile == light_obj->get_tile()) {
+				gwin->get_shape_location(light_obj, sx, sy);
+			} else {
+				gwin->get_shape_location(ltile, sx, sy);
+			}
 			Light_render_info& lr = gwin->get_light_layers().add_render(
 					sx, sy, radius, tier, elevation, rt, ltile.tx, ltile.ty, ltile.tz, std::move(lit), under_roof, 0, false, 100, 0,
 					moving, std::move(ring));
@@ -11470,7 +12116,9 @@ namespace NaturalLight {
 			// Walls in the grid for any viewer: the shell is stamped from
 			// inside too, so the ring cannot wash interior faces.
 			std::vector<Light_spill> arrivals;
-			Build_spill_shadow_grid(sp, srt, slit, true, &sring, cdx, cdy, cmouth, wi < own_count ? &arrivals : nullptr);
+			Build_spill_shadow_grid(
+					sp, srt, slit, true, &sring, cdx, cdy, cmouth, wi < own_count ? &arrivals : nullptr,
+					spill.opening.tx == Light_spill_no_cone);
 			for (Light_spill a : arrivals) {
 				// On from the fan's apex, through that opening as well as the first.
 				a.path    = std::max(ltile.distance_2d(sp), spill.path) + a.path;
@@ -11483,6 +12131,7 @@ namespace NaturalLight {
 			Light_render_info& lr = gwin->get_light_layers().add_render(
 					ssx, ssy, spill_radius, tier, elevation, srt, sp.tx, sp.ty, sp.tz, std::move(slit), false, spill_dist, true,
 					spill.percent, spill.floor, moving, std::move(sring), spill.deck_z, cdx, cdy, cmouth);
+			lr.window_parts = spill.parts_only;
 			if (Light_spill_upward(spill, ltile.tz)) {
 				lr.from_source = true;
 				lr.source_dx   = ltile.tx - sp.tx;
@@ -11570,7 +12219,8 @@ namespace NaturalLight {
 		// storey) is hidden and would paint only its z-shifted
 		// wall-ring seam over the slab sides / exterior ground.
 		// A deck spill whose deck is cut away likewise: all still drawn are the ground walls' tops beneath it.
-		bool hidden_room = (lr.mask_roof || (lr.is_spill && lr.ltz > 0)) && lr.ltz >= skip_above_actor;
+		bool hidden_room  = (lr.mask_roof || (lr.is_spill && lr.ltz > 0)) && lr.ltz >= skip_above_actor;
+		bool window_parts = lr.is_spill && lr.window_parts;
 		// ...but a TALL HALL is ONE room from floor to ceiling: stepping
 		// under a lower roof cuts the render above the Avatar's head while
 		// the hall's floor is still on screen and still lit, so dropping
@@ -11642,8 +12292,13 @@ namespace NaturalLight {
 			field_anchor_z = anchor_z;
 			// Not an opening's pool: the room it lights may be seen from outside up to where the roof covers it
 			// (the drawn roof's own pixels stay dark to it).
+			// Except, for a viewer outside, a spill up a stairwell into the storey above: its windows' own parts show.
 			if (lr.is_spill && ceiling && roof_z < skip_above_actor && !lr.pool_shape) {
-				hidden_room = true;
+				if ((!inside && lr.from_source) || window_parts) {
+					window_parts = true;
+				} else {
+					hidden_room = true;
+				}
 			}
 			// Viewer inside: a gated light whose ceiling is STILL DRAWN
 			// (a room under a deck while the Avatar stands under a higher
@@ -11722,6 +12377,7 @@ namespace NaturalLight {
 											   : lr.spill_floor;
 			Splat_deck_spill_storeys = lr.is_spill ? 0 : lr.deck_spill_storeys;
 			Splat_from_source        = lr.is_spill && lr.from_source;
+			Splat_window_parts       = window_parts;
 			Splat_emit_shift         = lr.is_spill ? 0 : lr.elevation;
 			Splat_pool_shape         = lr.is_spill && lr.pool_shape;
 			Splat_pool_wdx           = lr.pool_wdx;
@@ -12335,6 +12991,32 @@ namespace NaturalLight {
 			axis(dy, debt_y, false);
 			return n;
 		}
+
+		// The view came to rest with deferred bands still edge-copied: the strips that splat them, debts paid.
+		int Light_debt_strips(int W, int H, int& debt_x, int& debt_y, Light_strip out[2]) {
+			int n = 0;
+			if (debt_x != 0) {
+				const int w = std::min(std::abs(debt_x), W);
+				out[n++]    = debt_x > 0 ? Light_strip{0, 0, w - 1, H - 1} : Light_strip{W - w, 0, W - 1, H - 1};
+				debt_x      = 0;
+			}
+			if (debt_y != 0) {
+				const int h = std::min(std::abs(debt_y), H);
+				out[n++]    = debt_y > 0 ? Light_strip{0, 0, W - 1, h - 1} : Light_strip{0, H - h, W - 1, H - 1};
+				debt_y      = 0;
+			}
+			return n;
+		}
+
+		// Clear each strip of `buf`: a deferred one holds edge-copied rows, which a splat only raising coverage keeps.
+		void Light_clear_strips(unsigned char* buf, int W, const Light_strip* strips, int nstrips) {
+			for (int s = 0; s < nstrips; ++s) {
+				const Light_strip& st = strips[s];
+				for (int y = st.y0; y <= st.y1; ++y) {
+					std::memset(buf + static_cast<size_t>(y) * W + st.x0, 0, static_cast<size_t>(st.x1 - st.x0 + 1));
+				}
+			}
+		}
 	}    // namespace
 
 	/*
@@ -12548,8 +13230,14 @@ namespace NaturalLight {
 				return h * 1099511628211ULL;
 			};
 			uint64_t base = mix(mix(mix(mix(14695981039346656037ULL, W), H), inside), roofpix != nullptr);
-			// Hidden-room gating (Splat_light) depends on the render cut-away level.
+			// Hidden-room gating (Splat_light) depends on the render cut-away level, and with the splat's own
+			// viewer tests on the Avatar's storey and the ceiling over him: walking up a stairwell changes them.
 			base = mix(base, gw.skip_above_actor);
+			{
+				const Actor* av = gw.get_main_actor();
+				base            = mix(base, av != nullptr ? av->get_lift() / 5 : -1);
+				base            = mix(base, Viewer_ceiling_lift());
+			}
 			// Any change to a cached room grid (a door opened/closed) rebuilds
 			// every tier's coverage immediately.
 			base                       = mix(base, static_cast<int64_t>(Flood_content_generation()));
@@ -12692,7 +13380,7 @@ namespace NaturalLight {
 				dy = sy0[t] - light_tier_anchor_y[t];
 			}
 			// The cached coverage was splatted against the previous frame's mask: keep it where the mask under its rows,
-			// shifted by the scroll, is unchanged (actor pixels excepted, as in the moving sig).  Where it changed
+			// shifted by the scroll, is unchanged in mark and kind (actors stamp neither).  Where it changed
 			// (a door swung, the mask finished stamping a newly lit area), only that rectangle is re-splatted, which is
 			// far cheaper than rebuilding the whole tier.
 			bool                  mask_same = true;
@@ -12715,7 +13403,7 @@ namespace NaturalLight {
 						const unsigned char* ck
 								= kindpix != nullptr ? kindpix + static_cast<size_t>(y + dy) * kind_lw + dx : nullptr;
 						for (int x = cx0; x <= cx1; ++x) {
-							if (prow[x] != crow[x] && pk[x] != 3 && (ck == nullptr || ck[x] != 3)) {
+							if (prow[x] != crow[x] || (ck != nullptr && pk[x] != ck[x])) {
 								bx0 = std::min(bx0, x);
 								bx1 = std::max(bx1, x);
 								by0 = std::min(by0, y);
@@ -12771,10 +13459,36 @@ namespace NaturalLight {
 			const bool translate  = sig_ok && !reuse && std::abs(dx) < W && std::abs(dy) < H;
 			bool       has_moving = false;
 			{
+				// Re-splat each static light clipped to the strips its bounds reach into, each strip cleared first.
+				auto resplat_strips = [&](const Light_strip* strips, int nstrips) {
+					Light_clear_strips(cov, W, strips, nstrips);
+					size_t bi = 0;
+					for (const auto& lr : light_renders) {
+						if (lr.tier != t || lr.moving || lr.radius <= 0) {
+							continue;
+						}
+						if (bi >= light_tier_bounds[t].size()) {
+							break;
+						}
+						const TileRect& b = light_tier_bounds[t][bi++];
+						for (int s = 0; s < nstrips; ++s) {
+							const Light_strip& st = strips[s];
+							if (b.x > st.x1 || b.y > st.y1 || b.x + b.w - 1 < st.x0 || b.y + b.h - 1 < st.y0) {
+								continue;
+							}
+							Splat_light(frame, lr, cov, st.x0, st.y0, st.x1, st.y1);
+						}
+					}
+				};
 				if (reuse) {
 					// Mask unchanged and screen-aligned: just refresh the copied
 					// world pixels and keep last pass's rects.
 					refresh_dst();
+					Light_strip strips[2];
+					const int   nstrips = Light_debt_strips(W, H, light_tier_debt_x[t], light_tier_debt_y[t], strips);
+					if (nstrips > 0) {
+						resplat_strips(strips, nstrips);
+					}
 				} else if (translate) {
 					// Same static set, pure view scroll: slide the cached mask by
 					// the scroll delta and zero the vacated strips.
@@ -12820,23 +13534,7 @@ namespace NaturalLight {
 					Light_strip strips[4];
 					const int   nstrips
 							= Light_scroll_strips(cov, W, H, dx, dy, light_tier_debt_x[t], light_tier_debt_y[t], 8, strips);
-					size_t bi = 0;
-					for (const auto& lr : light_renders) {
-						if (lr.tier != t || lr.moving || lr.radius <= 0) {
-							continue;
-						}
-						if (bi >= light_tier_bounds[t].size()) {
-							break;
-						}
-						const TileRect& b = light_tier_bounds[t][bi++];
-						for (int s = 0; s < nstrips; ++s) {
-							const Light_strip& st = strips[s];
-							if (b.x > st.x1 || b.y > st.y1 || b.x + b.w - 1 < st.x0 || b.y + b.h - 1 < st.y0) {
-								continue;
-							}
-							Splat_light(frame, lr, cov, st.x0, st.y0, st.x1, st.y1);
-						}
-					}
+					resplat_strips(strips, nstrips);
 					light_tier_anchor_x[t] = sx0[t];
 					light_tier_anchor_y[t] = sy0[t];
 				} else {
@@ -12927,7 +13625,7 @@ namespace NaturalLight {
 					const int mdy    = light_tier_mov_oy[t] - org_y;
 					bool      sig_eq = light_tier_mov_sig[t] != 0 && mov_sig[t] == light_tier_mov_sig[t] && mov.size() == sz;
 					// Like the static coverage, the moving one was splatted against the previous frame's mask: where the
-					// mask under it (shifted by the scroll, actor pixels excepted) changed, re-splat the moving lights
+					// mask under it (shifted by the scroll, mark or kind) changed, re-splat the moving lights
 					// clipped to the change -- or all of it when most changed.  This also replaces a splat made before
 					// the mask was fully stamped.
 					int mdx0 = W, mdy0 = H, mdx1 = -1, mdy1 = -1;    // Changed box, current screen coordinates.
@@ -12953,7 +13651,7 @@ namespace NaturalLight {
 								const unsigned char* prow = light_prev_roof.data() + static_cast<size_t>(y - mdy) * W - mdx;
 								const unsigned char* pk   = light_prev_kind.data() + static_cast<size_t>(y - mdy) * W - mdx;
 								for (int x = x0; x <= x1; ++x) {
-									if (prow[x] != crow[x] && pk[x] != 3 && (ck == nullptr || ck[x] != 3)) {
+									if (prow[x] != crow[x] || (ck != nullptr && pk[x] != ck[x])) {
 										mdx0 = std::min(mdx0, x);
 										mdx1 = std::max(mdx1, x);
 										mdy0 = std::min(mdy0, y);
@@ -12965,6 +13663,11 @@ namespace NaturalLight {
 						if (mdx1 >= 0 && 2L * (mdx1 - mdx0 + 1) * (mdy1 - mdy0 + 1) >= mov_area) {
 							sig_eq = false;    // Most of it changed: one full re-splat.
 						}
+					}
+					// The mask is still converging after the moving set changed: what it stamps can widen the splat
+					// (a bridge lit as a whole unit past the first splat's bounds), which a clipped patch never reaches.
+					if (light_tier_mov_resample[t] > 0) {
+						sig_eq = false;
 					}
 					const bool mov_ok = sig_eq && mdx == 0 && mdy == 0;
 					if (sig_eq && !mov_ok && std::abs(mdx) < W && std::abs(mdy) < H) {
@@ -13005,6 +13708,7 @@ namespace NaturalLight {
 						Light_strip strips[4];
 						const int   nstrips = Light_scroll_strips(
                                 mov.data(), W, H, mdx, mdy, light_tier_mov_debt_x[t], light_tier_mov_debt_y[t], 8, strips);
+						Light_clear_strips(mov.data(), W, strips, nstrips);
 						for (const auto& lr : light_renders) {
 							if (lr.tier != t || !lr.moving || lr.radius <= 0) {
 								continue;
@@ -13038,11 +13742,33 @@ namespace NaturalLight {
 							}
 							light_tier_mov_bounds[t].push_back(Splat_light(frame, lr, mov.data()));
 						}
+						if (light_tier_mov_sig[t] != mov_sig[t]) {
+							light_tier_mov_resample[t] = 2;
+							light_repaint_pending      = true;
+						} else if (light_tier_mov_resample[t] > 0) {
+							--light_tier_mov_resample[t];
+							light_repaint_pending = true;
+						}
 						light_tier_mov_sig[t]    = mov_sig[t];
 						light_tier_mov_ox[t]     = org_x;
 						light_tier_mov_oy[t]     = org_y;
 						light_tier_mov_debt_x[t] = 0;
 						light_tier_mov_debt_y[t] = 0;
+					}
+					// At rest, the bands a small scroll deferred: splat them now.
+					if (mov_ok) {
+						Light_strip strips[2];
+						const int   nstrips = Light_debt_strips(W, H, light_tier_mov_debt_x[t], light_tier_mov_debt_y[t], strips);
+						Light_clear_strips(mov.data(), W, strips, nstrips);
+						for (const auto& lr : light_renders) {
+							if (lr.tier != t || !lr.moving || lr.radius <= 0) {
+								continue;
+							}
+							for (int si = 0; si < nstrips; ++si) {
+								const Light_strip& st = strips[si];
+								Splat_light(frame, lr, mov.data(), st.x0, st.y0, st.x1, st.y1);
+							}
+						}
 					}
 					if (sig_eq && mdx1 >= 0) {
 						for (int y = mdy0; y <= mdy1; ++y) {

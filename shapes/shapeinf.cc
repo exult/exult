@@ -579,6 +579,21 @@ int Shape_info::get_object_light(int frame) const {
 	return 0;
 }
 
+bool Shape_info::is_natural_light_only(int frame) const {
+	const Light_info* inf = Search_vector_data_single_wildcard(lightinf, (frame & 31), &Light_info::frame);
+	return inf != nullptr && inf->is_natural_only();
+}
+
+int Shape_info::get_light_palette(int frame) const {
+	const Light_info* inf = Search_vector_data_single_wildcard(lightinf, (frame & 31), &Light_info::frame);
+	return inf != nullptr ? inf->get_palette() : -1;
+}
+
+bool Shape_info::lights_whole_shape(int frame) const {
+	const Light_info* inf = Search_vector_data_single_wildcard(lightinf, (frame & 31), &Light_info::frame);
+	return inf != nullptr && inf->is_whole_shape();
+}
+
 int Shape_info::get_object_warmth(int frame) const {
 	const Warmth_info* inf = Search_vector_data_single_wildcard(warminf, (frame & 31), &Warmth_info::frame);
 	return inf ? inf->warmth : 0;    // Default to no warmth.

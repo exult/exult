@@ -331,6 +331,27 @@ static int Get_light_strength(const Game_object* obj, const Game_object* av, int
 	return dist_decay_factor * brightness;
 }
 
+// An actor's carried light for the classic palette lighting: without what gives off light only under natural light.
+static int Classic_carried_light(const Actor* actor) {
+	int light = actor->get_light_source();
+	for (int spot = 0; spot <= ucont; ++spot) {
+		const Game_object* held = actor->get_readied(spot);
+		if (held == nullptr) {
+			continue;
+		}
+		const Shape_info& info = held->get_info();
+		const int         rdy  = info.get_ready_type();
+		// A hand item stowed on the belt adds no light (Actor::refigure_gear).
+		if (spot == belt && (rdy == lhand || rdy == rhand || rdy == both_hands)) {
+			continue;
+		}
+		if (info.is_natural_light_only(held->get_framenum())) {
+			light -= info.get_object_light(held->get_framenum());
+		}
+	}
+	return std::max(light, 0);
+}
+
 int Game_render::get_light_strength(const Game_object* obj, const Game_object* av) const {
 	const Shape_info& info = obj->get_info();
 	return Get_light_strength(obj, av, info.get_object_light(obj->get_framenum()));
@@ -462,7 +483,7 @@ void Game_window::paint(
 			// Look for lights.
 			int carried_light = 0;
 			for (int i = 0; i < cnt; i++) {
-				carried_light += Get_light_strength(party[i], main_actor, party[i]->get_light_source());
+				carried_light += Get_light_strength(party[i], main_actor, Classic_carried_light(party[i]));
 			}
 			// Set palette for lights.
 			clock->set_light_source(carried_light + light_sources, in_dungeon);
@@ -652,7 +673,11 @@ int Game_render::collect_chunk_lights(
 				continue;
 			}
 			if (!natural) {
-				// Vanilla legacy behaviour: every in-range light counts fully.
+				// Vanilla legacy behaviour: every in-range light counts fully.  Not one that gives off light only
+				// under natural light.
+				if (info.is_natural_light_only(light_obj->get_framenum())) {
+					continue;
+				}
 				const int strength = get_light_strength(light_obj, main_actor);
 				if (strength > 0) {
 					light_sources += strength;

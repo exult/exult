@@ -3300,6 +3300,13 @@ struct Update_brightness {
 				model, iter, BRIGHTNESS_FRAME_COLUMN, &frnum, BRIGHTNESS_VALUE_COLUMN, &brightness, BRIGHTNESS_FROM_PATCH, &patch,
 				BRIGHTNESS_MODIFIED, &modded, -1);
 		Light_info lightinf(frnum, brightness, patch, modded);
+		// The fields this list does not edit (natural light only, palette, whole shape) stay as they were.
+		for (const Light_info& old : info.get_light_info()) {
+			if (old.get_frame() == static_cast<int>(frnum)) {
+				lightinf.keep_extras(old);
+				break;
+			}
+		}
 		info.add_light_info(lightinf);
 	}
 };
