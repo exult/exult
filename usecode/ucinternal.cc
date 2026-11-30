@@ -3007,12 +3007,20 @@ int Usecode_internal::call_usecode(
 		Usecode_events event) {
 	conv->clear_answers();
 
+	// run() leaves this->frame nullptr when it finishes. A nested call (made
+	// while an outer run() waits, e.g. for a click) must not leave the outer
+	// run() with a null frame, so save and restore the interpreter state.
+	Stack_frame*       save_frame  = frame;
+	Game_object_shared save_caller = caller_item;
+
 	int ret;
 	if (call_function(id, event, item, true)) {
 		ret = run();
 	} else {
 		ret = -1;    // failed to call the function
 	}
+	frame       = save_frame;
+	caller_item = save_caller;
 
 	set_book(nullptr);
 
