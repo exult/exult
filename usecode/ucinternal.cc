@@ -3005,7 +3005,14 @@ int Usecode_internal::call_usecode(
 		int            id,      // Function #.
 		Game_object*   item,    // Item ref.
 		Usecode_events event) {
-	conv->clear_answers();
+	// A nested call (made while an outer run() is active, e.g. from the time
+	// queue while a conversation waits for a sprite effect) works inside the
+	// outer conversation: it must not clear that conversation's answers or
+	// remove its faces. Only a top-level call manages them.
+	const bool nested = frame != nullptr;
+	if (!nested) {
+		conv->clear_answers();
+	}
 
 	// run() leaves this->frame nullptr when it finishes. A nested call (made
 	// while an outer run() waits, e.g. for a click) must not leave the outer
@@ -3025,7 +3032,7 @@ int Usecode_internal::call_usecode(
 	set_book(nullptr);
 
 	// Left hanging (BG)?
-	if (conv->get_num_faces_on_screen() > 0) {
+	if (!nested && conv->get_num_faces_on_screen() > 0) {
 		conv->init_faces();       // Remove them.
 		gwin->set_all_dirty();    // Force repaint.
 	}
