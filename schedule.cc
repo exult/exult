@@ -2081,12 +2081,17 @@ void Farmer_schedule::now_what() {
 		}
 		break;
 	}
-	case wander:
+	case wander: {
+		Actor* const self_npc = npc;    // 'this' may be deleted by the call below.
 		Loiter_schedule::now_what();
+		if (self_npc->get_schedule() != this) {
+			return;    // Street maintenance replaced (and deleted) this schedule.
+		}
 		if (rand() % 2 == 0) {
 			state = find_crop;
 		}
 		return;
+	}
 	}
 	npc->start(gwin->get_std_delay(), delay);
 }
@@ -5854,8 +5859,12 @@ void Eat_schedule::now_what() {
 		state = eat;
 		break;
 	}
-	case wander:
+	case wander: {
+		Actor* const self_npc = npc;    // 'this' may be deleted by the call below.
 		Loiter_schedule::now_what();
+		if (self_npc->get_schedule() != this) {
+			return;    // Street maintenance replaced (and deleted) this schedule.
+		}
 		if (!having_eaten) {
 			if (rand() % 3 == 0) {
 				state = find_table;    // Try to find a table and create a plate.
@@ -5864,6 +5873,7 @@ void Eat_schedule::now_what() {
 			}
 		}
 		return;
+	}
 	case cleanup: {
 		// Remove the plate we created so it doesn't remain dangling.
 		const Game_object_shared plate_obj = plate.lock();
