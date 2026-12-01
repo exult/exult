@@ -580,9 +580,13 @@ void Game_window::read_saveinfo(IDataSource* in, SaveGame_Details*& details, Sav
 	// Packing for the rest of the structure
 	in->skip(sizeof(SaveGame_Details) - offsetof(SaveGame_Details, reserved0));
 
-	party = new SaveGame_Party[details->party_size];
+	// A party size of 0 or less leaves 'party' null; the load menu skips a
+	// null party.
+	party = details->party_size > 0 ? new SaveGame_Party[details->party_size] : nullptr;
 	for (i = 0; i < 8 && i < details->party_size; i++) {
 		in->read(party[i].name, 18);
+		// The file may hold no zero byte in the name.
+		party[i].name[sizeof(party[i].name) - 1] = 0;
 		party[i].shape = in->read2();
 
 		party[i].exp    = in->read4();
