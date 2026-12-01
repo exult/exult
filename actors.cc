@@ -674,6 +674,12 @@ bool Actor::ready_best_weapon() {
 		if (obj->get_owner() != this || find_readied(obj) != -1) {
 			return;    // Stored in a ready spot or inside a container.
 		}
+		// Only the party and the Avatar drop it. Other NPCs and monsters keep it in their inventory:
+		// pace, hound and combat schedules all ready a weapon, so e.g. SI's Monitor Pikemen would
+		// otherwise leave their shield and food in the street each time they are created.
+		if (party_id < 0 && npc_num != 0) {
+			return;
+		}
 		// No room anywhere: drop it on the floor near us.
 		const Tile_coord pos  = get_tile();
 		Tile_coord       drop = Map_chunk::find_spot(pos, 1, obj->get_shapenum(), obj->get_framenum(), 1);
