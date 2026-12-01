@@ -9,7 +9,7 @@ numbering of the Serpent Isle SFX.
 4 Shofar    
 5 Explos #2 
 6 Stoneclose
-7 Surf's up 
+7 Bellows   
 8 Whoooosh  
 9 Blunt     
 10 Furl      
@@ -17,14 +17,14 @@ numbering of the Serpent Isle SFX.
 12 Missile   
 13 Ghosts    
 14 Pulleys   
-15 Pumps     
+15 Bird 1    
 16 Bell Ding 
 17 Closed     gumpster  
 18 Closed    
 19 Hissssssss
 20 Strike!!! 
 21 Machines  
-22 Heal      
+22 Crickets  
 23 Cremation 
 24 Conveyor  
 25 Spark     
@@ -45,14 +45,14 @@ numbering of the Serpent Isle SFX.
 40 Explos #3 
 41 Whip pta  
 42 Fire 1    
-43 Moongate  
-44 Gumps!!!!!
+43 Pick/Drop 
+44 Fireball  
 45 Fire 2    
 46 Fire 3    
 47 Bellows   
 48 New Spell 
-49 Douce     
-50 Surf's up 
+49 Hammer    
+50 Fountain  
 51 CatsMeow  
 52 Unfurl    
 53 SerpGate  
@@ -63,7 +63,7 @@ numbering of the Serpent Isle SFX.
 58 Spores    
 59 Shutter   
 60 Big Bell  
-61 Rotating  
+61 Damage    
 62 Wind Spell
 63 DeepCrackl
 64 Drink     
@@ -75,7 +75,7 @@ numbering of the Serpent Isle SFX.
 70 Portcullis
 71 Spell     
 72 Mill Stone
-73 Stalags   
+73 Loom      
 74 Snow Wind 
 75 Poison    
 76 Seaguls   
@@ -96,13 +96,13 @@ numbering of the Serpent Isle SFX.
 91 IgniteSpel
 92 Explos #1 
 93 Loom      
-94 Gavel     
+94 Gump open 
 95 Splash    
-96 Blocked !!
+96 Bird 2    
 97 Whoooosh  
 98 Footstep L
 99 W. Anchor 
-100 Minning   
+100 Spinning  
 101 Entity Hum
 102 Laser Bolt
 103 MagicWeap 
@@ -111,7 +111,7 @@ numbering of the Serpent Isle SFX.
 106 Spell     
 107 Crickets  
 108 Failure   
-109 Waterfall 
+109 Surf      
 110 Swamp 2   
 111 Swamp 3   
 112 Swamp 4   
