@@ -31,8 +31,11 @@ class Shape_info;
  *  This is meant to be stored in a totally ordered vector.
  */
 class Light_info : public Base_info {
-	short frame;
-	char  light;
+	short       frame;
+	char        light;
+	bool        natural_only = false;    // Gives off light only with natural light on.
+	signed char palette      = -1;       // PALETTE_* to light with; -1 = the default.
+	bool        whole_shape  = false;    // Every tile of the shape gives off light, not just its anchor.
 
 public:
 	friend class Shape_info;
@@ -41,7 +44,9 @@ public:
 	Light_info(short f, char l, bool p = false, bool m = false, bool s = false, bool inv = false)
 			: Base_info(m, p, inv, s), frame(f), light(l) {}
 
-	Light_info(const Light_info& other) : Base_info(other), frame(other.frame), light(other.light) {
+	Light_info(const Light_info& other)
+			: Base_info(other), frame(other.frame), light(other.light), natural_only(other.natural_only), palette(other.palette),
+			  whole_shape(other.whole_shape) {
 		info_flags = other.info_flags;
 	}
 
@@ -70,6 +75,53 @@ public:
 		}
 	}
 
+	bool is_natural_only() const {
+		return natural_only;
+	}
+
+	void set_natural_only(bool tf) {
+		if (natural_only != tf) {
+			set_modified(true);
+			natural_only = tf;
+		}
+	}
+
+	int get_palette() const {
+		return palette;
+	}
+
+	void set_palette(int p) {
+		if (palette != p) {
+			set_modified(true);
+			palette = static_cast<signed char>(p);
+		}
+	}
+
+	bool is_whole_shape() const {
+		return whole_shape;
+	}
+
+	void set_whole_shape(bool tf) {
+		if (whole_shape != tf) {
+			set_modified(true);
+			whole_shape = tf;
+		}
+	}
+
+	// The optional fields after the brightness carried over unchanged (not an edit).
+	void keep_extras(const Light_info& other) {
+		natural_only = other.natural_only;
+		palette      = other.palette;
+		whole_shape  = other.whole_shape;
+	}
+
+	// The optional fields after the brightness, from `other` (same frame).
+	void set_extras(const Light_info& other) {
+		set_natural_only(other.natural_only);
+		set_palette(other.palette);
+		set_whole_shape(other.whole_shape);
+	}
+
 	bool operator<(const Light_info& other) const noexcept {
 		return static_cast<unsigned short>(frame) < static_cast<unsigned short>(other.frame);
 	}
@@ -84,9 +136,12 @@ public:
 
 	Light_info& operator=(const Light_info& other) {
 		if (this != &other) {
-			frame      = other.frame;
-			light      = other.light;
-			info_flags = other.info_flags;
+			frame        = other.frame;
+			light        = other.light;
+			natural_only = other.natural_only;
+			palette      = other.palette;
+			whole_shape  = other.whole_shape;
+			info_flags   = other.info_flags;
 		}
 		return *this;
 	}
@@ -98,6 +153,7 @@ public:
 		set_patch(other.from_patch());
 		set_invalid(other.is_invalid());
 		set_light(other.light);
+		set_extras(other);
 	}
 
 	enum {

@@ -37,5 +37,10 @@ bool Light_info::read(
 		frame &= 0xff;
 	}
 	light = ReadInt(in) & 0xff;
+	// Optional, in this order: natural light only, palette, whole shape.
+	natural_only  = ReadInt(in, 0) != 0;
+	const int pal = ReadInt(in, -1);
+	palette       = static_cast<signed char>(pal >= 0 && pal <= 12 ? pal : -1);
+	whole_shape   = ReadInt(in, 0) != 0;
 	return true;
 }
