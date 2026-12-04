@@ -68,7 +68,10 @@ def main():
                     for i in range(0, len(words), 8)) + "};\n")
             for fmt in (f for f in formats if f != "spirv"):
                 native = Path(temporary) / (name + (".metal" if fmt == "metal" else ".hlsl"))
-                options = ["--msl", "--msl-version", "20100"] if fmt == "metal" else ["--hlsl", "--shader-model", "60"]
+                if fmt == "metal":
+                    options = ["--msl", "--msl-version", "20100", "--msl-decoration-binding"]
+                else:
+                    options = ["--hlsl", "--shader-model", "60"]
                 subprocess.run([os.environ.get("SPIRV_CROSS", "spirv-cross"), str(binary), *options,
                                 "--output", str(native)], check=True)
                 if fmt == "metal":
