@@ -87,6 +87,8 @@
 :C3BF/85
 # ¡ (inverted exclamation mark)
 :C2A1/86
+# • (Bullet)
+:E280A2/7F
 %%endsection
 
 %%section original
