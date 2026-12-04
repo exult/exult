@@ -55,6 +55,8 @@ namespace ScaleFX {
 		std::vector<float>                      distances;
 		size_t                                  palette_offset = 0;
 
+		bool tight_upload_rows = false;
+
 		void release() {
 			if (renderer) {
 				SDL_FlushRenderer(renderer);
@@ -170,7 +172,11 @@ namespace ScaleFX {
 			// Avoid the observed D3D12 scissored-draw corruption. Render full
 			// passes into scratch storage, then copy only output damage.
 			// Input uploads and the retained output still preserve dirty regions.
-			full_draws = SDL_strcmp(SDL_GetGPUDeviceDriver(device), "direct3d12") == 0;
+			const char* driver = SDL_GetGPUDeviceDriver(device);
+			full_draws = SDL_strcmp(driver, "direct3d12") == 0;
+			// SDL's Metal backend through 3.4.22 ignores pixels_per_row.
+			// SDL main fixed this in 32f9c098d.
+			tight_upload_rows = SDL_strcmp(driver, "metal") == 0 && SDL_GetVersion() <= SDL_VERSIONNUM(3, 4, 22);
 			SDL_GPUSamplerCreateInfo si{};
 			si.min_filter = si.mag_filter = SDL_GPU_FILTER_NEAREST;
 			si.mipmap_mode                = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
@@ -418,15 +424,14 @@ namespace ScaleFX {
 					if (!mapped) {
 						return false;
 					}
-					// Pack damage at offset zero with a D3D12-compatible row
-					// pitch. Palette/LUT uploads have 512-byte aligned offsets.
-					// This avoids SDL's temporary upload repacking and preserves
-					// partial texture updates on every backend.
-					const size_t row_bytes = (size_t(input_area.w) * 4 + 255) & ~size_t(255);
+					// Align damage rows for D3D12 except on Metal versions
+					// that require tight packing. Palette/LUT offsets stay aligned.
+					const size_t pixel_bytes = size_t(input_area.w) * sizeof(uint32_t);
+					const size_t row_bytes   = tight_upload_rows ? pixel_bytes : (pixel_bytes + 255) & ~size_t(255);
 					for (int row = 0; row < input_area.h; ++row) {
 						SDL_memcpy(
 								mapped + size_t(row) * row_bytes, upload.data() + size_t(input_area.y + row) * width + input_area.x,
-								size_t(input_area.w) * 4);
+								pixel_bytes);
 					}
 					if (changed && algorithm == Algorithm::ScaleFX) {
 						auto* distances = mapped + palette_offset;
