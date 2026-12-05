@@ -503,6 +503,8 @@ void Game_window::clear_screen(bool update) {
 
 Game_window::~Game_window() {
 	gump_man->close_all_gumps(true);
+	// That deleted the shortcut bar; clear_world() removes objects, and Container_game_object::remove() calls it.
+	g_shortcutBar = nullptr;
 	clear_world(false);    // Delete all objects, chunks.
 	delete shape_man;
 	delete gump_man;
