@@ -65,6 +65,11 @@ public:
 	}
 
 	~Scene_layer() {
+		if (!Game_window::get_instance()) {
+			// The game window is already gone (Game_window::abort deletes it while a load screen still lives in it),
+			// and its layers went with it.
+			return;
+		}
 		restore_target();
 		if (handle >= 0) {
 			Game_window::get_instance()->destroy_layer(handle);
