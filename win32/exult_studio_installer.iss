@@ -55,6 +55,7 @@ Source: Studio\exult_studio.txt; DestDir: {app}; Flags: ignoreversion
 Source: Studio\data\estudio\new\*.flx; DestDir: {app}\data\estudio\new; Flags: ignoreversion
 Source: Studio\data\estudio\new\*.vga; DestDir: {app}\data\estudio\new; Flags: ignoreversion
 Source: Studio\data\estudio\new\*.shp; DestDir: {app}\data\estudio\new; Flags: ignoreversion
+Source: Studio\data\estudio\new\avatar_data.txt; DestDir: {app}\data\estudio\new; Flags: ignoreversion
 Source: Studio\data\estudio\new\blends.dat; DestDir: {app}\data\estudio\new; Flags: ignoreversion
 Source: Studio\data\exult_studio.glade; DestDir: {app}\data\; Flags: ignoreversion
 

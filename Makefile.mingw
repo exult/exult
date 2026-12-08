@@ -743,6 +743,7 @@ studioinstall: exult_studio$(EXEEXT)
 	cp data/estudio/new/*.flx $(U7PATH)/data/estudio/new
 	cp data/estudio/new/*.vga $(U7PATH)/data/estudio/new
 	cp data/estudio/new/*.shp $(U7PATH)/data/estudio/new
+	cp data/estudio/new/*.txt $(U7PATH)/data/estudio/new
 	mkdir -p $(U7PATH)/lib/gdk-pixbuf-2.0/2.10.0/loaders
 	gdk-pixbuf-query-loaders --update-cache
 	cp $(MSYSTEM_PREFIX)/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache $(U7PATH)/lib/gdk-pixbuf-2.0/2.10.0
