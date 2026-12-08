@@ -60,6 +60,12 @@ public:
 
 	Usecode_value* save_sp;
 
+	// 'this' is the last argument, so a function with no arguments has none.
+	// Check has_this() before get_this().
+	bool has_this() const {
+		return num_args > 0;
+	}
+
 	Usecode_value& get_this() {
 		return locals[num_args - 1];
 	}
