@@ -2211,9 +2211,11 @@ void Image_window::composite_layers() {
 		auto   perftimer = PerformanceTimer::GetScopedPerfTimer("Composite_Layer:", layer.get_name(), true);
 
 		const UiLayerConfig& cfg = get_ui_cfg(layer.ui_kind);
-		// Match filtering to this layer's scaler/fill scaler.
-		const bool smooth = (eff_ui_scaler(cfg) == bilinear) || (eff_ui_scaler(cfg) == SDLScaler)
-							|| (eff_ui_fill_scaler(cfg) == bilinear) || (eff_ui_fill_scaler(cfg) == SDLScaler);
+		const int ui_scaler      = eff_ui_scaler(cfg);
+		const int ui_fill_scaler = eff_ui_fill_scaler(cfg);
+		// Match the game view's nearest-neighbor filtering for Point with GPU fill.
+		const bool smooth = ui_scaler == bilinear || ui_scaler == SDLScaler || ui_fill_scaler == bilinear
+							|| (ui_fill_scaler == SDLScaler && ui_scaler != point);
 		const SDL_ScaleMode smode = smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST;
 		// If a software (member) scaler is active, layers are pre-scaled by it
 		// to this factor; otherwise they are uploaded 1:1 and scaled on the GPU.
@@ -2261,11 +2263,11 @@ void Image_window::composite_layers() {
 			layer.dirty = false;
 		}
 		SDL_Texture* display_texture = layer.texture;
-		if (scaler_gpu_enabled && layer.is_opaque() && gpu_scaler_method(eff_ui_scaler(cfg)) >= 0 && layer.scalefx_gpu
+		if (scaler_gpu_enabled && layer.is_opaque() && gpu_scaler_method(ui_scaler) >= 0 && layer.scalefx_gpu
 			&& layer.scalefx_gpu->output()) {
 			display_texture = layer.scalefx_gpu->output();
 		}
-		if (scaler_gpu_enabled && !layer.is_opaque() && gpu_scaler_method(eff_ui_scaler(cfg)) >= 0 && layer.scalefx_ui_gpu
+		if (scaler_gpu_enabled && !layer.is_opaque() && gpu_scaler_method(ui_scaler) >= 0 && layer.scalefx_ui_gpu
 			&& layer.scalefx_ui_gpu->output()) {
 			display_texture = layer.scalefx_ui_gpu->output();
 		}
