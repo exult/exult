@@ -11,6 +11,9 @@
 #facenum is the face shape from faces.vga to use
 #faceframe is the frame of the face to use
 :0/721/0/0
+#No female default is defined. Add a line such as :1/<shape>/<face>/<frame>
+#once the game provides a female avatar shape and portrait (BG/SI use
+#:1/989/0/1). Without it the engine treats the female avatar as shape 0.
 %%endsection
 
 %%section baseracesex
