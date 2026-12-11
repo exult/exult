@@ -1227,6 +1227,18 @@ void Game_window::show_game_location(
  */
 
 TileRect Game_window::get_shape_rect(const Game_object* obj) const {
+	if (smooth_actor_movement && obj->get_chunk() && obj->as_actor()) {
+		if (const Shape_frame* shape = obj->get_shape()) {
+			int x, y;
+			get_shape_location(obj, x, y);
+			return get_shape_rect(shape, x, y);
+		}
+	}
+	return get_ordering_rect(obj);
+}
+
+// Cached rendering dependencies use the object's tile position throughout a step.
+TileRect Game_window::get_ordering_rect(const Game_object* obj) const {
 	if (!obj->get_chunk()) {    // Not on map?
 		Gump* gump = gump_man->find_gump(obj);
 		if (gump) {
@@ -1243,11 +1255,6 @@ TileRect Game_window::get_shape_rect(const Game_object* obj) const {
 		std::cerr << "Betcha it's a little doggie." << std::endl;
 #endif
 		return TileRect(0, 0, 0, 0);
-	}
-	if (smooth_actor_movement && obj->as_actor()) {
-		int x, y;
-		get_shape_location(obj, x, y);
-		return get_shape_rect(s, x, y);
 	}
 	Tile_coord t      = obj->get_tile();    // Get tile coords.
 	const int  lftpix = (c_tilesize * t.tz) / 2;

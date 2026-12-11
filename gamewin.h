@@ -832,6 +832,7 @@ public:
 
 	// Get screen area used by object.
 	TileRect get_shape_rect(const Game_object* obj) const;
+	TileRect get_ordering_rect(const Game_object* obj) const;
 	// Get screen loc. of object.
 	void get_shape_location(const Game_object* obj, int& x, int& y) const;
 	void get_shape_location(const Tile_coord& t, int& x, int& y);
