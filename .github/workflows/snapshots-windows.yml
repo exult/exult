@@ -92,9 +92,13 @@ jobs:
           cd $GITHUB_WORKSPACE
           mkdir -p munt
           cd munt
+          where cmake
           cmake --version
-          cmake ./../libmt32emu -Dmunt_WITH_MT32EMU_SMF2WAV=FALSE -Dmunt_WITH_MT32EMU_QT=FALSE -DCMAKE_INSTALL_PREFIX=$MINGW_PREFIX
-          ninja install
+          cmake ./../libmt32emu -G "MSYS Makefiles" -Dmunt_WITH_MT32EMU_SMF2WAV=FALSE -Dmunt_WITH_MT32EMU_QT=FALSE -DCMAKE_INSTALL_PREFIX=$MINGW_PREFIX
+          make -j
+          make install
+          cd ..
+          rm -r -f munt
 
       - name: Restore downloads Cache 
         if: ${{  matrix.sys == 'mingw32'}}
