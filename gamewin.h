@@ -989,12 +989,17 @@ private:
 	bool actor_movement_pending = false;
 	uint32   actor_movement_until      = 0;
 	unsigned actor_movement_generation = 0;
+	void reset_actor_movement();
 
 public:
 	// Reset (well update really) saved lerp scroll positions
 	void lerp_reset();
 
 	bool is_smooth_actor_movement_enabled() const {
+		return lerping_enabled > 0 && prefers_smooth_actor_movement();
+	}
+
+	bool prefers_smooth_actor_movement() const {
 		return smooth_actor_movement;
 	}
 
@@ -1021,9 +1026,7 @@ public:
 		return lerping_enabled;
 	}
 
-	void set_lerping_enabled(int e) {
-		lerping_enabled = e;
-	}
+	void set_lerping_enabled(int e);
 
 	Game_render* get_render() {
 		return render;

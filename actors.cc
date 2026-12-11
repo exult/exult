@@ -948,8 +948,8 @@ inline void Actor::movef(Map_chunk* old_chunk, Map_chunk* new_chunk, int new_sx,
 		}
 		movement_generation = gwin->get_actor_movement_generation();
 		const auto*  leader = is_in_party() ? gwin->get_main_actor() : nullptr;
-		const uint32 duration
-				= Actor_movement::step_duration(frame_time, leader ? leader->get_frame_time() : 0, gwin->get_std_delay());
+		const uint32 duration = Actor_movement::step_duration(
+				frame_time, leader ? leader->get_frame_time() : 0, gwin->get_std_delay(), gwin->is_lerping_enabled());
 		movement.start(dx * c_tilesize - dz * 4, dy * c_tilesize - dz * 4, Game::get_ticks(), duration);
 		if (!dormant || is_in_party()) {
 			gwin->note_actor_movement(duration);

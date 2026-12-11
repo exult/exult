@@ -1227,7 +1227,7 @@ void Game_window::show_game_location(
  */
 
 TileRect Game_window::get_shape_rect(const Game_object* obj) const {
-	if (smooth_actor_movement && obj->get_chunk() && obj->as_actor()) {
+	if (is_smooth_actor_movement_enabled() && obj->get_chunk() && obj->as_actor()) {
 		if (const Shape_frame* shape = obj->get_shape()) {
 			int x, y;
 			get_shape_location(obj, x, y);
@@ -1308,7 +1308,7 @@ void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) con
 		const Actor* actor = obj->as_actor();
 		if (obj == get_camera_actor()) {
 			apply_avpos = true;
-		} else if (actor && actor->is_in_party() && lerping_enabled && !smooth_actor_movement) {
+		} else if (actor && actor->is_in_party() && lerping_enabled && !is_smooth_actor_movement_enabled()) {
 			// Apply the same lerping offset to party members
 			apply_avpos = true;
 		} else if (landing_barge && lerping_enabled && landing_barge->is_grouped_member(obj)) {
@@ -1320,7 +1320,7 @@ void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) con
 		x += avposx_ld;
 		y += avposy_ld;
 	}
-	if (smooth_actor_movement && !apply_avpos) {
+	if (is_smooth_actor_movement_enabled() && !apply_avpos) {
 		if (const auto* actor = obj->as_actor()) {
 			int dx, dy;
 			actor->get_movement_offset(dx, dy);
@@ -3345,10 +3345,23 @@ void Game_window::set_shortcutbar(uint8 s) {
 void Game_window::set_smooth_actor_movement(bool enabled) {
 	if (smooth_actor_movement != enabled) {
 		smooth_actor_movement = enabled;
-		++actor_movement_generation;
-		actor_movement_pending = false;
-		set_all_dirty();
+		reset_actor_movement();
 	}
+}
+
+void Game_window::set_lerping_enabled(int e) {
+	if (lerping_enabled != e) {
+		lerping_enabled = e;
+		if (prefers_smooth_actor_movement()) {
+			reset_actor_movement();
+		}
+	}
+}
+
+void Game_window::reset_actor_movement() {
+	++actor_movement_generation;
+	actor_movement_pending = false;
+	set_all_dirty();
 }
 
 void Game_window::note_actor_movement(uint32 duration) {
@@ -3360,7 +3373,7 @@ void Game_window::note_actor_movement(uint32 duration) {
 }
 
 bool Game_window::update_actor_movement() {
-	if (!smooth_actor_movement || !actor_movement_pending) {
+	if (!is_smooth_actor_movement_enabled() || !actor_movement_pending) {
 		return false;
 	}
 	if (static_cast<std::int32_t>(actor_movement_until - Game::get_ticks()) <= 0) {

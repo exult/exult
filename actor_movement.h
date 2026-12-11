@@ -34,9 +34,14 @@ public:
 	}
 
 	// Pacing and formation steps need not have a walking action/frame timer.
-	static uint32_t step_duration(int own, int leader, int standard) {
-		const int ms = own > 0 ? own : leader > 0 ? leader : standard;
-		return ms > 0 ? uint32_t(ms) : 1;
+	static uint32_t step_duration(int own, int leader, int standard, int percentage) {
+		if (percentage <= 0) {
+			return 0;
+		}
+		const int ms      = own > 0 ? own : leader > 0 ? leader : standard;
+		const int percent = percentage > 100 ? 100 : percentage;
+		const auto scaled = int64_t(ms) * percent / 100;
+		return scaled > 0 ? uint32_t(scaled) : 1;
 	}
 
 	static bool is_step(int dx, int dy, int dz, bool party) {
