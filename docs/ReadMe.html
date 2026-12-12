@@ -401,7 +401,8 @@
 						sound, for example <kbd>SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy exult --nomenu --autotest 0x1F90</kbd>.
 						The function reports through the console (<kbd>UI_error_message</kbd>, <kbd>UI_printf</kbd>).
 						<em>Exult</em> prints <kbd>AUTOTEST: returned</kbd> when the function has finished. If a modal loop
-						(a conversation or a gump) blocks the quit, <em>Exult</em> exits with status 124 ten seconds after the timeout.</li>
+						(a conversation or a gump) blocks the quit, <em>Exult</em> exits with status 124 ten seconds after the timeout.
+						If the function number is invalid or the function does not exist, <em>Exult</em> prints an error and exits with status 1.</li>
 					<li>'<span class="highlight">--autotest-delay</span> <em>ms</em>'<br>
 						Milliseconds to wait before the '<span class="highlight">--autotest</span>' function runs (default 3000).</li>
 					<li>'<span class="highlight">--autotest-timeout</span> <em>seconds</em>'<br>

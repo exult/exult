@@ -219,6 +219,7 @@ static string arg_installdata = {};
 static string arg_autotest;                   // Usecode function number (decimal or 0x hex).
 static int    arg_autotest_delay   = 3000;    // ms after the first game frame.
 static int    arg_autotest_timeout = 60;      // Seconds after the first game frame.
+static int    autotest_exit_code   = 0;       // Exit status; 1 if the function is missing.
 
 static bool                 dragging      = false;    // Object or gump being moved.
 static bool                 dragged       = false;    // Flag for when obj. moved.
@@ -1190,7 +1191,7 @@ static int Play() {
 	Free_text();
 	fontManager.reset();
 	delete game;
-	return 0;
+	return autotest_exit_code;
 }
 
 #ifdef USE_EXULTSTUDIO    // Shift-click means 'paint'.
@@ -1358,7 +1359,8 @@ static void Autotest_tick(uint32 ticks) {
 				function = std::stoi(arg_autotest, nullptr, 0);
 			} catch (const std::exception&) {
 				cerr << "AUTOTEST: bad function number '" << arg_autotest << "'" << endl;
-				quitting_time = QUIT_TIME_YES;
+				autotest_exit_code = 1;
+				quitting_time      = QUIT_TIME_YES;
 				return;
 			}
 			start = ticks;
@@ -1380,6 +1382,12 @@ static void Autotest_tick(uint32 ticks) {
 	}
 	if (!ran && ticks - start >= static_cast<uint32>(arg_autotest_delay)) {
 		ran = true;
+		if (!gwin->get_usecode()->function_exists(function)) {
+			cerr << "AUTOTEST: usecode function 0x" << std::hex << function << std::dec << " does not exist" << endl;
+			autotest_exit_code = 1;
+			quitting_time      = QUIT_TIME_YES;
+			return;
+		}
 		cout << "AUTOTEST: running 0x" << std::hex << function << std::dec << endl;
 		gwin->get_usecode()->call_usecode(function, nullptr, Usecode_machine::double_click);
 		cout << "AUTOTEST: returned from 0x" << std::hex << function << std::dec << endl;
