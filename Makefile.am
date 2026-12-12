@@ -31,6 +31,7 @@ endif
 EXULTSOURCES =	\
 	actions.cc	\
 	actions.h	\
+	actor_save_limits.h	\
 	actorio.cc	\
 	actors.cc	\
 	actors.h	\
@@ -176,6 +177,11 @@ else # !BUILD_EXULT
 bin_PROGRAMS =
 endif
 endif
+
+# Regression test for the save-file stat limits, built and run by "make check".
+check_PROGRAMS = test_save_stat_clamp
+TESTS = test_save_stat_clamp
+test_save_stat_clamp_SOURCES = tests/test_save_stat_clamp.cc actor_save_limits.h
 
 EXTRA_DIST = 	\
 	README \
