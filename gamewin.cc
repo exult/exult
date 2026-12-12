@@ -387,6 +387,9 @@ Game_window::Game_window(
 
 	config->value("config/gameplay/smooth_scrolling", lerping_enabled, 0);
 	config->set("config/gameplay/smooth_scrolling", lerping_enabled, false);
+	config->value("config/gameplay/smooth_actor_movement", str, "no");
+	smooth_actor_movement = str == "yes";
+	config->set("config/gameplay/smooth_actor_movement", smooth_actor_movement ? "yes" : "no", false);
 	config->value("config/gameplay/alternate_drop", str, "no");
 	alternate_drop = str == "yes";
 	config->set("config/gameplay/alternate_drop", alternate_drop ? "yes" : "no", false);
@@ -1224,6 +1227,18 @@ void Game_window::show_game_location(
  */
 
 TileRect Game_window::get_shape_rect(const Game_object* obj) const {
+	if (is_smooth_actor_movement_enabled() && obj->get_chunk() && obj->as_actor()) {
+		if (const Shape_frame* shape = obj->get_shape()) {
+			int x, y;
+			get_shape_location(obj, x, y);
+			return get_shape_rect(shape, x, y);
+		}
+	}
+	return get_ordering_rect(obj);
+}
+
+// Cached rendering dependencies use the object's tile position throughout a step.
+TileRect Game_window::get_ordering_rect(const Game_object* obj) const {
 	if (!obj->get_chunk()) {    // Not on map?
 		Gump* gump = gump_man->find_gump(obj);
 		if (gump) {
@@ -1278,7 +1293,7 @@ inline void Get_shape_location(Tile_coord t, int scrolltx, int scrollty, int& x,
  *  Get screen loc. of object which MUST be on the map (no owner).
  */
 
-void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) {
+void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) const {
 	const Tile_coord t = obj->get_tile();
 	Get_shape_location(t, scrolltx, scrollty, x, y);
 	bool apply_avpos = false;
@@ -1293,7 +1308,7 @@ void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) {
 		const Actor* actor = obj->as_actor();
 		if (obj == get_camera_actor()) {
 			apply_avpos = true;
-		} else if (actor && actor->is_in_party() && lerping_enabled) {
+		} else if (actor && actor->is_in_party() && lerping_enabled && !is_smooth_actor_movement_enabled()) {
 			// Apply the same lerping offset to party members
 			apply_avpos = true;
 		} else if (landing_barge && lerping_enabled && landing_barge->is_grouped_member(obj)) {
@@ -1304,6 +1319,14 @@ void Game_window::get_shape_location(const Game_object* obj, int& x, int& y) {
 	if (apply_avpos) {
 		x += avposx_ld;
 		y += avposy_ld;
+	}
+	if (is_smooth_actor_movement_enabled() && !apply_avpos) {
+		if (const auto* actor = obj->as_actor()) {
+			int dx, dy;
+			actor->get_movement_offset(dx, dy);
+			x += dx;
+			y += dy;
+		}
 	}
 	x -= scrolltx_lo;
 	y -= scrollty_lo;
@@ -3317,4 +3340,45 @@ void Game_window::set_shortcutbar(uint8 s) {
 			g_shortcutBar = nullptr;
 		}
 	}
+}
+
+void Game_window::set_smooth_actor_movement(bool enabled) {
+	if (smooth_actor_movement != enabled) {
+		smooth_actor_movement = enabled;
+		reset_actor_movement();
+	}
+}
+
+void Game_window::set_lerping_enabled(int e) {
+	if (lerping_enabled != e) {
+		lerping_enabled = e;
+		if (prefers_smooth_actor_movement()) {
+			reset_actor_movement();
+		}
+	}
+}
+
+void Game_window::reset_actor_movement() {
+	++actor_movement_generation;
+	actor_movement_pending = false;
+	set_all_dirty();
+}
+
+void Game_window::note_actor_movement(uint32 duration) {
+	const uint32 now = Game::get_ticks();
+	if (!actor_movement_pending || static_cast<std::int32_t>(actor_movement_until - now) <= 0 || duration > actor_movement_until - now) {
+		actor_movement_until = now + duration;
+		actor_movement_pending = true;
+	}
+}
+
+bool Game_window::update_actor_movement() {
+	if (!is_smooth_actor_movement_enabled() || !actor_movement_pending) {
+		return false;
+	}
+	if (static_cast<std::int32_t>(actor_movement_until - Game::get_ticks()) <= 0) {
+		actor_movement_pending = false;
+	}
+	// Include one final repaint at the exact destination after expiry.
+	return true;
 }
