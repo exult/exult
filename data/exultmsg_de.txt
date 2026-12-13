@@ -233,6 +233,7 @@
 0x5D9:Original
 0x5DA:Serif
 0x5DB:Deaktiviert
+0x5DC:Portugiesisch
 
 # Gamemenu_gump.cc
 0x5E0:Spiel laden/speichern

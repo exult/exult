@@ -316,6 +316,7 @@ EXULT_FLX_OBJECTS := \
 	data/exultmsg_de.txt \
 	data/exultmsg_es.txt \
 	data/exultmsg_fr.txt \
+	data/exultmsg_pt.txt \
 	data/transparentmenu.shp \
 	data/checkmark_background.shp \
 	data/fs_badges.shp \

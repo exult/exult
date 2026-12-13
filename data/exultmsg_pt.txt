@@ -1,0 +1,807 @@
+# These messages are used in the Exult engine, and follow the
+# game-specific ones.
+# Brazilian Portuguese (PT-BR) translation.
+# Archaic NPC speech ("thou") uses "tu"; modern "you" uses "você".
+# The cheat screen (0x8F0 - 0xA6F) is not translated yet and falls back to English.
+0x500:Põe essa cadeira no lugar!
+0x501:Ladrão!!
+0x502:Canalha!!
+0x503:Não tem graça!
+0x504:Quem mexeu na minha cadeira??
+0x505:Vejo que estás bem servido.
+0x506:Está tudo bem?
+0x507:Pronto para a sobremesa?
+0x508:Bom apetite!
+0x509:Especialidade da casa!
+0x50a:Avatar!  Por favor, comporta-te!
+0x50b:Não notaste que esta cama está ocupada?
+0x50c:Quem dorme nesta cama talvez não deseje companhia no momento.
+0x50d:Não te livrarás de mim tão facilmente!
+0x50e:Ah, aí estás tu!
+0x50f:Encontrei-te!
+# Intro messages
+0x510:com a ajuda da
+0x511:Equipe do Exult
+0x512:Movido pelo Exult
+# Ending Messages
+0x513:O FIM DE ULTIMA VII
+0x514:O FIM DE BRITÂNIA COMO VOCÊ A CONHECE...
+0x515:Não. Você não pode fazer isso! Não deve!
+0x516:Maldito seja, Avatar!  Maldito!
+0x517:O Portal Negro foi destruído.
+0x518:O Guardião foi detido.
+# End1
+0x519:Avatar! Você acha que venceu?
+0x51A:Pense de novo! Você não pode
+0x51B:sair de Britânia, enquanto eu sou
+0x51C:livre para entrar em outros mundos!
+0x51D:Talvez sua insignificante Terra seja
+0x51E:meu PRÓXIMO alvo!
+0x51F:
+0x520:
+# End2
+0x521:Nos meses que se seguiram à batalha
+0x522:decisiva no Portal Negro, Britânia
+0x523:iniciou o longo caminho para se
+0x524:recuperar de suas muitas aflições.
+0x525:
+0x526:Ao seu retorno a Britain,
+0x527:Lord British decretou que
+0x528:a Irmandade fosse banida,
+0x529:e todas as suas filiais foram
+0x52A:logo destruídas.
+0x52B:
+# End3
+0x52C:A frustração de ter ficado preso em
+0x52D:Britânia é um pouco aliviada pela
+0x52E:satisfação de ter solucionado os
+0x52F:terríveis assassinatos cometidos
+0x530:pela Irmandade, e até de ter vingado
+0x531:a morte do pai de Spark.
+0x532:
+0x533:
+0x534:
+# End4
+0x535:E embora você esteja, no momento,
+0x536:impotente diante da última
+0x537:ameaça do Guardião,
+0x538:outra dúvida ainda persiste...
+0x539:o que foi feito de Batlin, o vilão
+0x53A:que escapou?
+0x53B:
+0x53C:
+# End5
+0x53D:Essa é outra história...
+0x53E:uma que levará você
+0x53F:a um lugar chamado
+0x540:Ilha da Serpente...
+0x541:
+#Congratulations
+0x542:Parabéns!
+0x543:Você completou Ultima VII em
+0x544: e |apenas |exatamente | ano| anos| mês| meses| dia| dias| hora| horas|tempo negativo!
+0x545:Escreva para Lord British,
+0x546:@RichardGarriott no Twitter,
+0x547:e conte a ele sobre a sua
+0x548:façanha!
+0x549:
+0x54A:
+#SI intro
+0x54B:Castelo de Lord British
+0x54C:Castelo de Dick British
+0x54D:Dezoito meses após a destruição
+0x54E:do Portal Negro e o
+0x54F:desmantelamento da Irmandade
+0x550:Meu senhor
+0x551:E aí, mano
+0x552:Entre os pertences de Batlin,
+0x553:só achamos este pergaminho mágico...
+0x554:e um mapa que mostra o caminho para
+0x555:um lugar chamado Ilha da Serpente.
+0x556:De fato.
+0x557:Coloque-o sobre a mesa.
+0x558:Firmeza. Larga aí em cima!
+0x559:Afastem-se!
+0x55A:Sai pra lá!
+0x55B:Batlin! Caso o Avatar
+0x55C:destrua o Portal Negro,
+0x55D:você seguirá a ingênua
+0x55E:humana Gwenno até a Ilha da Serpente.
+0x55F:Lá revelarei o meu plano
+0x560:para destruir Britânia!
+0x561:Batlin! Saiba que meu rosto é muito
+0x562:parecido com o de um fantoche!
+0x563:Você deve ir à Ilha da Serpente
+0x564:descobrir o segredo da pomada de acne
+0x565:Logo eu e minha horda de fantoches
+0x566:destruiremos Britânia!
+0x567:É o meu pior temor!
+0x568:Preciso enviar o Avatar através
+0x569:dos pilares até a Ilha da Serpente!
+#SI end
+0x56A:Pronto, terminamos.
+0x56B:O Equilíbrio está restaurado
+0x56C:Ilha da Serpente, Britânia, sua Terra,
+0x56D:todo o universo, tudo está salvo.
+0x56E:Não se preocupe com seu amigo Dupre.
+0x56F:Ele está unido a nós, e em paz.
+0x570:Adeus, Avatar.
+0x571:Nós agradecemos.
+0x572:Ora, ora, ora, Avatar. Você
+0x573:conseguiu me frustrar mais uma vez.
+0x574:Ao restaurar o Equilíbrio onde
+0x575:antes reinava o Caos, você
+0x576:salvou o seu maldito mundo.
+0x577:Mas agora aqui está você, à beira
+0x578:da Eternidade.
+0x579:Para onde você iria?
+0x57A:De volta a Britânia?
+0x57B:Para a Terra?
+0x57C:Ou talvez você se junte a mim em
+0x57D:outro mundo completamente diferente?
+0x57E:Temos contas a acertar!
+0x57F:Você restaurou o Equilíbrio da
+0x580:Ilha da Serpente em
+0x581: e |apenas |exatamente | ano| anos| mês| meses| dia| dias| hora| horas|tempo negativo!
+0x582:Infelizmente, o Guardião sequestrou você!
+0x583:Escreva para Lord British,
+0x584:@RichardGarriott no Twitter,
+0x585:e conte a ele sobre o seu destino!
+0x586:
+0x587:
+
+#message for Automatic feeding
+0x590:Sem comida
+
+# GumpStrings
+0x591:OK
+0x592:CANCELAR
+0x593:AJUDA
+0x594:APLICAR
+0x595:Sim
+0x596:Não
+0x597:Cancelar
+0x599:desativado
+0x59A:Desativado
+0x59B:Ativado
+0x59C:Padrão
+0x59D:Você quer mesmo sair?
+
+# Mixer_gump.cc
+0x5A0:Falha ao tocar a faixa de teste MIDI
+0x5A1:Falha ao tocar a faixa de teste OGG
+0x5A2:Música:
+0x5A3:Música MIDI:
+0x5A4:Música OGG:
+0x5A5:Efeitos:
+0x5A6:Voz:
+
+#GameDisplayOptions_gump.cc
+0x5B0:Esquerda
+0x5B1:Centro
+0x5B2:Direita
+
+0x5B3:Vertical
+0x5B4:Transparente
+0x5B5:Preto
+0x5B6:Verde
+0x5B7:Branco
+0x5B8:Amarelo
+0x5B9:Azul
+0x5BA:Vermelho
+0x5BB:Roxo
+0x5BC:Cinza sólido
+0x5BD:Roxo-escuro
+0x5BE:Amarelo-vivo
+0x5BF:Azul-claro
+
+0x5C0:Verde-claro
+0x5C1:Vermelho-escuro
+0x5C2:Laranja
+0x5C3:Cinza-claro
+0x5C4:Azul-pálido
+0x5C5:Verde-escuro
+0x5C6:Branco-vivo
+0x5C7:Cinza-escuro
+
+0x5C8:Barras de status:
+0x5C9:Usar barra de atalhos:
+0x5CA:    Usar cor de contorno:
+0x5CB:    Ocultar itens ausentes:
+0x5CC:Fundo do texto:
+0x5CD:Rolagem suave:
+0x5CE:Pular introdução:
+0x5CF:Pular cena de abertura:
+0x5D0:Usar intro estendida do SI:
+0x5D1:Paperdolls:
+0x5D2:Autoiniciar no Android:
+0x5D3:Idioma:
+0x5D4:Inglês
+0x5D5:Francês
+0x5D6:Alemão
+0x5D7:Espanhol
+0x5D8:Fontes embutidas:
+0x5D9:Original
+0x5DA:Serif
+0x5DC:Português
+
+# Gamemenu_gump.cc
+0x5E0:Carregar/Salvar jogo
+0x5E1:Opções de vídeo
+0x5E2:Opções de áudio
+0x5E3:Exibição
+0x5E4:Jogabilidade
+0x5E5:Controles
+0x5E6:Sair
+0x5E7:Interface
+
+#AdvancedOptions_gump.cc
+0x5F0:Aplicar mesmo assim?
+
+#ConfigSetting_widget.cc
+0x5f8:(Padrão)
+0x5F9:(Não definido)
+0x5FA:Todos os valores da opção
+0x5FB:devem ser diferentes.
+0x5FC:Pelo menos um valor da opção
+0x5FD:precisa ser definido.
+
+#AudioOptions_gump.cc
+0x600:MIXER DE VOLUME
+0x601:CONFIGURAÇÕES
+0x602:Configurações avançadas do
+0x603:(driver MIDI).
+0x604:Mono
+0x605:Estéreo
+0x606:Digital
+0x607:Só legendas
+0x608:Só voz
+0x609:Voz + legendas
+0x60A:Nunca
+0x60B:Limitada
+0x60C:Auto
+0x60D:Infinita
+0x60E:Roland MT-32
+0x60F:Sound Blaster
+0x610:Personalizado
+0x611:O mod
+0x612:requer música digital
+0x613:Desativar mesmo assim?
+0x614:Áudio:
+0x615:    taxa de amostragem
+0x616:    tipo de alto-falante
+0x617:Música:
+0x618:    repetição
+0x619:    música digital
+0x61A:    driver MIDI
+0x61B:Efeitos:
+0x61C:    pacote
+0x61D:Voz:
+0x61E:    conversão
+
+#GameEngineOptions_gump.cc
+0x620:Normal
+0x621:Difícil
+0x622:Facílimo (-3)
+0x623:Mais fácil (-2)
+0x624:Fácil (-1)
+0x625:Difícil (+1)
+0x626:Mais difícil (+2)
+0x627:Dificílimo (+3)
+0x628:Manual
+0x629:Automático
+0x62A:Fazer anotações automáticas:
+0x62B:Painéis pausam o jogo:
+0x62C:Arrastar e soltar alternativo:
+0x62D:Velocidade:
+0x62E:Mostrar acertos no combate:
+0x62F:Pausar combate com Espaço:
+0x630:Dificuldade dos enfeitiçados:
+0x631:Dificuldade do combate:
+0x632:Cheats:
+0x633:Alimentação:
+0x634:Melhorias:
+
+#InputOptions_gump.cc
+0x640:Simples
+0x641:Duplo
+0x644:Nenhum
+0x645:Esquerda
+0x646:Direita
+0x647:Clique duplo fecha painéis:
+0x648:Clique direito fecha painéis:
+0x649:Clique direito anda até o local:
+0x64A:Rolar a tela com o mouse:
+0x64B:Usar botão do meio do mouse:
+0x64C:Mouse rápido em tela cheia:
+0x64D:Menu de ajuda para itens:
+0x64E:Posição do D-Pad na tela:
+0x64F:Toque longo anda até o local:
+
+#ItemMenu_gump.cc
+0x650:Mostrar inventário
+0x651:Falar com
+0x652:Mostrar conteúdo
+0x653:Interagir com
+0x654:Pegar
+0x655:Mover para
+0x656:Não fazer nada
+
+#Notebook_gump.cc
+0x658:Dia
+0x659:am
+0x65A:pm
+
+#Newfile_gump.cc
+#Info Box Strings
+0x660:Avatar
+0x661:Exp
+0x662:PV
+0x663:For
+0x664:Des
+0x665:Int
+0x666:Tre
+0x667:Dia no jogo
+0x668:Hora no jogo
+0x669:Salvamentos
+0x66A:Data
+0x66B:Hora
+0x66C:Arquivo
+#Buttons
+0x66D:CARREGAR
+0x66E:SALVAR
+0x66F:EXCLUIR
+
+#Month Abbreviations
+0x670:jan
+0x671:fev
+0x672:mar
+0x673:abr
+0x674:mai
+0x675:jun
+0x676:jul
+0x677:ago
+0x678:set
+0x679:out
+0x67A:nov
+0x67B:dez
+#ordinal_numeral Suffixes for days
+# Left empty on purpose: the date reads "13 dez 2026".
+0x67C:
+0x67D:
+0x67E:
+0x67F:
+
+#VideoOptions_gump.cc
+0x680:Auto
+0x683:Preencher
+0x684:Ajustar
+0x685:Centralizar
+0x686:Personalizado
+0x687:Tamanho em escala menor que 320x200.
+0x688:O Exult pode ficar inutilizável.
+0x689:Aplicar mesmo assim?
+0x68A:Configurações aplicadas.
+0x68B:Manter?
+0x68C:Tela cheia:
+0x68D:Modo de exibição:
+0x68E:Tamanho da janela:
+0x68F:Resolução:
+0x690:Filtro:
+0x691:Escala:
+0x692:Área do jogo:
+0x693:Qualidade do preenchimento:
+0x694:Modo de preenchimento:
+0x695:Correção de proporção:
+0x696:Mesmas configurações para
+0x697:janela e tela cheia:
+0x698:Modo atual:
+0x699:Tamanho atual:
+
+#imagewin.cc scaler displaynames
+0x69A:Point
+0x69B:Interlaced
+0x69C:Bilinear
+0x69D:BilinearPlus
+
+
+#MidiDriver setting labels
+0x6A0:Efeito de reverberação
+0x6A1:Efeito de chorus
+0x6A2:tipo de dispositivo
+0x6A3:General Midi
+0x6A4:GS127
+0x6A5:MT32 emulado
+0x6A6:MT32 real
+0x6A7:Soundfont
+0x6A8:Dispositivo MIDI Win32
+0x6A9:Porta ALSA
+0x6AA:Dispositivo CoreMIDI
+
+#Exult Menu
+0x6B0:PRIMEIRO
+0x6B1:ANTERIOR
+0x6B2:PRÓXIMO
+0x6B3:ÚLTIMO
+0x6B4:MOSTRAR MODS
+0x6B5:CONFIGURAR
+0x6B6:CRÉDITOS
+0x6B7:CITAÇÕES
+0x6B8:AJUDA
+0x6B9:SAIR
+0x6BA:VERSÃO ERRADA DO EXULT
+0x6BB:VOLTAR AO MENU PRINCIPAL
+0x6BC:Bem-vindo ao Exult
+0x6BD:
+0x6BE:Para jogar, você precisa dos dados estáticos de
+0X6Bf:"The Black Gate" ou "Serpent Isle".
+0X6C0:Edite o arquivo de configuração.
+0X6C1:Pressione ESC para sair.
+0X6C2:Adicione os jogos no Compartilhamento de Arquivos
+0X6C3:Toque na tela para obter ajuda!
+
+#Misc
+# SI copy protection failed
+0x6F0:Oinc!
+0x6F1:Oinc
+
+# keyactions.cc
+0x6FA: Falha ao salvar o jogo!
+0x6FB: Jogo salvo
+0x6FC: Falha ao carregar o jogo!
+0x6FD: Jogo carregado
+0x6FE: Objeto criado
+
+# cheat.cc screen messages
+0x700: Modo Deus ativado
+0x701: Modo Deus desativado
+0x702: Modo Arquimago ativado
+0x703: Modo Arquimago desativado
+0x704: Modo editor de mapa ativado
+0x705: Modo editor de mapa desativado
+0x706: Infravisão ativada
+0x707: Infravisão desativada
+0x708: Bater carteira ativado
+0x709: Bater carteira desativado
+0x70A: Hack mover ativado
+0x70B: Hack mover desativado
+0x70C: O Avatar agora é homem
+0x70D: O Avatar agora é mulher
+0x70E: Exibição de eggs ativada
+0x70F: Exibição de eggs desativada
+0x710: Subiu de nível!
+0x711: Nível máximo atingido
+0x712: Relógio do jogo avançado para 
+0x713: Teleporte!!!
+0x714: Mapa não encontrado
+0x715: Para o mapa #
+0x716: 100 moedas de ouro adicionadas
+0x717: Objeto criado
+0x718: Sem espaço
+0x719: Só é possível criar a partir de 'shapes.vga'
+0x71A: Objeto excluído
+0x71B: Grupo curado
+0x71C: Captura de NPC p/ ferramenta ativada
+0x71D: Captura de NPC p/ ferramenta desativada
+0x71E: Números de NPC ativados
+0x71F: Números de NPC desativados
+0x720: Áreas de eggs: todos os tipos
+0x721: Áreas de eggs: desligado
+0x722: Áreas de eggs: monstro
+0x723: Áreas de eggs: jukebox
+0x724: Áreas de eggs: efeitos sonoros
+0x725: Áreas de eggs: voz
+0x726: Áreas de eggs: Usecode
+0x727: Áreas de eggs: projétil
+0x728: Áreas de eggs: teleporte
+0x729: Áreas de eggs: clima
+0x72A: Áreas de eggs: botão
+0x72B: Áreas de eggs: intermapa
+
+# combat.cc
+0x730: Combate retomado
+0x731: Combate pausado
+
+# exult.cc
+0x740: Capturas de tela demais
+0x741: Captura de tela
+0x742: Falha na captura de tela
+0x743: Gama ajustado para
+
+# game.cc
+0x74A: Você precisa começar um novo jogo primeiro.
+0x74B: Pressione ESC para voltar.
+
+# gamewin.cc
+# NPC ...
+0x750:  não existe.
+# NPC ...
+0x751:  não está no mapa.
+0x752: Procurando o shape 
+0x753: Não encontrado
+0x754: Salvando o jogo
+
+# gamemap.cc
+0x760: Varrendo superchunk 
+0x761: Codificando chunks
+0x762: Criando minimapa 
+
+# server.cc
+0x770: Edição de terreno cancelada
+0x771: Edição de terreno concluída
+0x772: Edição de terreno ativada
+0x773: Mapa #
+
+#keys.cc - Action description strings
+#VOLUME_MIXER
+0x800:Mixer de volume
+#QUIT
+0x801:Sair
+#SAVE_RESTORE
+0x802:Salvar/carregar
+#QUICKSAVE
+0x803:Salvamento rápido
+#QUICKRESTORE
+0x804:Carregamento rápido
+#ABOUT
+0x805:Sobre o Exult
+#HELP
+0x806:Listar teclas
+#CLOSE_GUMPS
+0x807:Fechar painéis
+#CLOSE_OR_MENU
+0x808:Menu do jogo
+#SCREENSHOT
+0x809:Capturar a tela
+#GAME_MENU
+0x80a:Menu do jogo
+#OLD_FILE_GUMP
+0x80b:Salvar/carregar
+#SCALEVAL_INCREASE
+0x80c:Aumentar a escala
+#SCALEVAL_DECREASE
+0x80d:Diminuir a escala
+#BRIGHTER
+0x80e:Aumentar o brilho
+#DARKER
+0x80f:Diminuir o brilho
+#TOGGLE_FULLSCREEN
+0x810:Alternar tela cheia
+#USEITEM
+0x811:Usar item
+#USEFOOD
+0x812:Alimentar
+#CALL_USECODE
+0x813:Chamar Usecode
+#TOGGLE_COMBAT
+0x814:Alternar combate
+#PAUSE_COMBAT
+0x815:Pausar combate
+#TARGET_MODE
+0x816:Modo de mira
+#INVENTORY
+0x817:Mostrar inventário
+#TRY_KEYS
+0x818:Testar chaves
+#STATS
+0x819:Mostrar atributos
+#COMBAT_STATS
+0x81a:Mostrar atributos de combate
+#FACE_STATS
+0x81b:Alternar atributos nos retratos
+#USE_HEALING_ITEMS
+0x81c:Usar bandagens ou poções de cura
+#SHOW_SI_INTRO
+0x81d:Mostrar intro alternativa do SI
+#SHOW_ENDGAME
+0x81e:Mostrar o final do jogo
+#SCROLL_LEFT
+0x81f:Rolar para a esquerda
+#SCROLL_RIGHT
+0x820:Rolar para a direita
+#SCROLL_UP
+0x821:Rolar para cima
+#SCROLL_DOWN
+0x822:Rolar para baixo
+#WALK_WEST
+0x823:Andar para oeste
+#WALK_EAST
+0x824:Andar para leste
+#WALK_NORTH
+0x825:Andar para norte
+#WALK_SOUTH
+0x826:Andar para sul
+#WALK_NORTH_EAST
+0x827:Andar para nordeste
+#WALK_SOUTH_EAST
+0x828:Andar para sudeste
+#WALK_NORTH_WEST
+0x829:Andar para noroeste
+#WALK_SOUTH_WEST
+0x82a:Andar para sudoeste
+#CENTER_SCREEN
+0x82b:Centralizar a tela
+#SHAPE_BROWSER
+0x82c:Navegador de shapes
+#SHAPE_BROWSER_HELP
+0x82d:Listar teclas do navegador de shapes
+#CREATE_ITEM
+0x82e:Criar o último shape
+#DELETE_OBJECT
+0x82f:Excluir objeto
+#TOGGLE_EGGS
+0x830:Alternar exibição de eggs
+#TOGGLE_GOD_MODE
+0x831:Alternar Modo Deus
+#CHANGE_GENDER
+0x832:Mudar o sexo do Avatar
+#CHEAT_HELP
+0x833:Listar teclas de cheats
+#TOGGLE_INFRAVISION
+0x834:Alternar Infravisão
+#TOGGLE_HACK_MOVER
+0x835:Alternar modo hack mover
+#MAP_TELEPORT
+0x836:Teleporte pelo mapa
+#CURSOR_TELEPORT
+0x837:Teleportar até o cursor
+#TARGET_MODE_TELEPORT
+0x838:Mostrar cursor para teleportar
+#NEXT_MAP_TELEPORT
+0x839:Teleportar para o próximo mapa
+#NEXT_TIME_PERIOD
+0x83a:Avançar para o próximo período
+#TOGGLE_WIZARD_MODE
+0x83b:Alternar Modo Arquimago
+#PARTY_HEAL
+0x83c:Curar o grupo
+#PARTY_INCREASE_LEVEL
+0x83d:Subir o nível do grupo
+#CHEAT_SCREEN
+0x83e:Tela de cheats
+#PICK_POCKET
+0x83f:Alternar Bater carteira
+#NPC_NUMBERS
+0x840:Alternar números de NPC
+#GRAB_ACTOR
+0x841:Pegar NPC para a tela de cheats
+#PLAY_MUSIC
+0x842:Tocar música
+#TOGGLE_NAKED
+0x843:Alternar modo nu
+#TOGGLE_PETRA
+0x844:Alternar modo Petra
+#CHANGE_SKIN
+0x845:Mudar a cor da pele
+#NOTEBOOK
+0x846:Mostrar caderno
+#SOUND_TESTER
+0x847:Testador de sons
+#TEST
+0x848:Teste
+#MAPEDIT_HELP
+0x849:Listar teclas do editor de mapa
+#TOGGLE_MAP_EDITOR
+0x84a:Alternar modo editor de mapa
+#SKIPLIFT_DECREMENT
+0x84b:Diminuir skiplift
+#CUT
+0x84c:Recortar objetos selecionados
+#COPY
+0x84d:Copiar objetos selecionados
+#PASTE
+0x84e:Colar objetos selecionados
+#DELETE_SELECTED
+0x84f:Excluir seleção
+#MOVE_SELECTED
+0x850:Mover seleção
+#CYCLE_FRAMES_NEXT
+0x851:Próximo frame
+#CYCLE_FRAMES_PREV
+0x852:Frame anterior
+#ROTATE_FRAMES
+0x853:Girar frames
+#WRITE_MINIMAP
+0x854:Gravar minimapa
+#REPAINT
+0x855:Redesenhar a tela
+#TOGGLE_BBOXES
+0x856:Alternar caixas delimitadoras
+#TOGGLE_EGG_AREAS
+0x857:Alternar exibição de áreas de eggs
+#CLEAR_SELECTED
+0x858: Limpar seleção
+
+
+#Shape Browser Help
+
+#The Entire block starting at 0x860 until the terminator will be displayed in order in the Shape Browser Help
+0x860:Esc - Sai do navegador de shapes
+0x861:Baixo - Avança 1 shape
+0x862:R - Liga/desliga a rotação de palette
+0x863:S - Avança 1 shape
+0x864:Cima - Volta 1 shape
+0x865:Shift-S - Volta 1 shape
+0x866:Page Down - Avança 20 shapes
+0x867:J - Avança 20 shapes
+0x868:Page Up - Volta 20 shapes
+0x869:Shift-J - Volta 20 shapes
+0x86A:Direita - Avança 1 frame
+0x86B:F - Avança 1 frame
+0x86C:Esquerda - Volta 1 frame
+0x86D:Shift-F - Volta 1 frame
+0x86E:V - Avança 1 arquivo vga
+0x86F:Shift-V - Volta 1 arquivo vga
+0x870:P - Avança 1 palette
+0x871:Shift-P - Volta 1 palette
+0x872:X - Avança 1 xform
+0x873:Shift-X - Volta 1 xform
+0x874:B - Liga/desliga caixas delimitadoras 3D
+# this line is the block terminator and must remain an empty string
+0x875:
+
+#If the following lines have their index changed, keys.cc must be updated
+0x87D:Erro: nenhuma tecla atribuída
+0x87E: ou 
+0x87F: - no jogo, cria o último shape visto em shapes.vga.
+
+# soundtester.cc
+0x890: Testador de sons
+0x891: ----------------
+0x892:
+0x893:     Cima/I - Tipo anterior
+0x894:    Baixo/K - Próximo tipo
+0x895: Esquerda/J - Número anterior
+0x896:  Direita/L - Próximo número
+0x897:      Enter - Tocar
+0x898:        ESC - Sair
+0x899:          R - Repetir música
+0x89A:          S - Parar música
+0x89B:          D - Exportar faixa de música
+0x89C: Música
+0x89D: Efeitos
+0x89E: Voz
+0x89F: - Repetir
+
+# browser.cc
+0x8B0: Ver teclas [K]
+0x8B1: Arquivo VGA: '
+0x8B2: Shape: 
+0x8B3: Frame: 
+0x8B4: Palette: 
+0x8B5: classe: 
+0x8B6:   ready_type: 0x
+0x8B7:  3d: 
+0x8B8: Nenhum shape
+
+#cheat_screen_strings.h
+# 0x8F0 - 0xA6F: not translated yet (falls back to English).
+
+#UIOptions_gump.cc
+0xB00:Tamanho:
+0xB01:Método de escala:
+0xB02:Modo de preenchimento:
+0xB03:Filtro de preenchimento:
+0xB04:Mesmas configurações para
+0xB05:todas as camadas:
+0xB06:Grande
+0xB07:Médio
+0xB08:Auto
+0xB09:Ponteiro do mouse
+0xB0A:Conversas
+0xB0B:Painéis
+0xB0C:Painéis do HUD
+0xB0D:Painéis de texto
+0xB0E:Painéis modais
+0xB0F:Efeito de texto
+0xB10:Paleta noturna:
+0xB11:Crepúsculo
+0xB12:Invisível
+0xB13:Nublado
+0xB14:Neblina
+0xB15:Feitiço
+0xB16:Vela
+0xB17:Vermelho
+0xB18:Relâmpago
+0xB19:Luz única
+0xB1A:Muitas luzes
