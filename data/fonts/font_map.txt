@@ -29,16 +29,16 @@
 :C3A7/07
 # ê (e circumflex)
 :C3AA/08
-# Ê (e circumflex uppercase)
-:C38A/09
-# Â (A circumflex uppercase)
-:C382/0A
+# Ê (E circumflex uppercase) - copy of frame 09 (0x09 is the tab code)
+:C38A/94
+# Â (A circumflex uppercase) - copy of frame 0A (0x0A is the line feed code)
+:C382/95
 # ë (e umlaut)
 :C3AB/0B
 # è (e grave)
 :C3A8/0C
-# È (E grave uppercase)
-:C388/0D
+# È (E grave uppercase) - copy of frame 0D (0x0D is the carriage return code)
+:C388/96
 # ï (i umlaut)
 :C3AF/0E
 # î (i circumflex)
@@ -87,6 +87,18 @@
 :C3BF/85
 # ¡ (inverted exclamation mark)
 :C2A1/86
+# ã (a tilde)
+:C3A3/8E
+# õ (o tilde)
+:C3B5/8F
+# Ã (A tilde uppercase)
+:C383/90
+# Õ (O tilde uppercase)
+:C395/91
+# Í (I acute uppercase)
+:C38D/92
+# Ô (O circumflex uppercase)
+:C394/93
 %%endsection
 
 %%section original
@@ -166,5 +178,17 @@
 :C393/O
 # Ú -> U
 :C39A/U
+# ã -> a
+:C3A3/a
+# õ -> o
+:C3B5/o
+# Ã -> A
+:C383/A
+# Õ -> O
+:C395/O
+# Í -> I
+:C38D/I
+# Ô -> O
+:C394/O
 
 %%endsection

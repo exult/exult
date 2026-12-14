@@ -24,6 +24,7 @@ EXULT_FLX_OBJECTS = \
 	exultmsg_de.txt \
 	exultmsg_es.txt \
 	exultmsg_fr.txt \
+	exultmsg_pt.txt \
 	scroll_left.shp \
 	scroll_right.shp \
 	checkmark_background.shp \

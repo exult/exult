@@ -197,6 +197,8 @@ Game_Language Game::get_game_message_language() {
 			selected = Game_Language::GERMAN;
 		} else if (value == "es") {
 			selected = Game_Language::SPANISH;
+		} else if (value == "pt") {
+			selected = Game_Language::PORTUGUESE;
 		}
 	}
 	return selected;

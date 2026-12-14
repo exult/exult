@@ -367,6 +367,10 @@ void Setup_text(bool si, bool expansion, bool sibeta, Game_Language language, bo
 		exultflx_msg_lang_index = EXULT_FLX_EXULTMSG_ES_TXT;
 		patch_exultmsg_lang     = PATCH_EXULTMSG_ES;
 		break;
+	case Game_Language::PORTUGUESE:
+		exultflx_msg_lang_index = EXULT_FLX_EXULTMSG_PT_TXT;
+		patch_exultmsg_lang     = PATCH_EXULTMSG_PT;
+		break;
 		// English messages are always loaded so do not need to explicitly load
 		// them here
 	case Game_Language::ENGLISH:
