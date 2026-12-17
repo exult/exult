@@ -995,8 +995,10 @@ public:
 	// Reset (well update really) saved lerp scroll positions
 	void lerp_reset();
 
+	bool is_camera_actor_walking_slowly() const;
+
 	bool is_smooth_actor_movement_enabled() const {
-		return lerping_enabled > 0 && prefers_smooth_actor_movement();
+		return lerping_enabled > 0 && prefers_smooth_actor_movement() && !is_camera_actor_walking_slowly();
 	}
 
 	bool prefers_smooth_actor_movement() const {

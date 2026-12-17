@@ -3342,6 +3342,11 @@ void Game_window::set_shortcutbar(uint8 s) {
 	}
 }
 
+bool Game_window::is_camera_actor_walking_slowly() const {
+	const Actor* actor = get_camera_actor();
+	return !get_moving_barge() && actor && actor->get_frame_time() * 2 >= 3 * get_std_delay();
+}
+
 void Game_window::set_smooth_actor_movement(bool enabled) {
 	if (smooth_actor_movement != enabled) {
 		smooth_actor_movement = enabled;
@@ -3373,7 +3378,12 @@ void Game_window::note_actor_movement(uint32 duration) {
 }
 
 bool Game_window::update_actor_movement() {
-	if (!is_smooth_actor_movement_enabled() || !actor_movement_pending) {
+	if (!actor_movement_pending) {
+		return false;
+	}
+	if (!is_smooth_actor_movement_enabled()) {
+		// Discard active offsets so they cannot resume after slow walking.
+		reset_actor_movement();
 		return false;
 	}
 	if (static_cast<std::int32_t>(actor_movement_until - Game::get_ticks()) <= 0) {
