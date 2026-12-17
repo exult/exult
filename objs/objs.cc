@@ -1293,7 +1293,7 @@ int Game_object::compare(
 		Ordering_info& inf1,    // Info. for object 1.
 		Game_object*   obj2) {
 	// See if there's no overlap.
-	TileRect r2 = gwin->get_shape_rect(obj2);
+	TileRect r2 = gwin->get_ordering_rect(obj2);
 	if (!inf1.area.intersects(r2)) {
 		return 0;    // No overlap on screen.
 	}

@@ -772,7 +772,7 @@ void Map_chunk::add_dependencies(
 				const int spread0 = GAME_SI ? 7 : 3;
 				const int spread1 = GAME_SI ? 20 : 16;
 				if (frnum >= spread0 && frnum <= spread1 && !(frnum % 2) && newinfo.tz == obj->get_lift()
-					&& newinfo.area.intersects(gwin->get_shape_rect(obj))) {
+					&& newinfo.area.intersects(gwin->get_ordering_rect(obj))) {
 					cmp = -1;    // NPC renders before bedspread.
 				}
 			}
@@ -788,7 +788,7 @@ void Map_chunk::add_dependencies(
 				const bool new_asleep = (newactor->get_framenum() & 0xf) == Actor::sleep_frame;
 				const bool obj_asleep = (objactor->get_framenum() & 0xf) == Actor::sleep_frame;
 				if (new_asleep != obj_asleep) {
-					const TileRect r2 = gwin->get_shape_rect(obj);
+				const TileRect r2 = gwin->get_ordering_rect(obj);
 					if (newinfo.area.intersects(r2)) {
 						// Check for potential 3-node cycle:
 						// A cycle forms if object D exists where
@@ -829,7 +829,7 @@ void Map_chunk::add_dependencies(
 				const int deck = mbarge->get_lift();
 				const int pad  = 2 * c_tilesize;
 				TileRect  a    = newinfo.area;
-				TileRect  r    = gwin->get_shape_rect(obj);
+				TileRect  r    = gwin->get_ordering_rect(obj);
 				if (new_member) {
 					a.x -= pad;
 					a.y -= pad;
