@@ -697,7 +697,17 @@ void Shape_frame::paint_rle_outline(
 		int xoff, int yoff,    // Where to show in win.
 		unsigned char color    // Color to use.
 ) {
-	assert(rle);
+	if (!rle) {    // Flat 8x8 tile (see paint()): outline its box.
+		const int x = xoff - c_tilesize;
+		const int y = yoff - c_tilesize;
+		win->fill_hline8(color, c_tilesize, x, y);
+		win->fill_hline8(color, c_tilesize, x, y + c_tilesize - 1);
+		for (int i = 1; i < c_tilesize - 1; ++i) {
+			win->put_pixel8(color, x, y + i);
+			win->put_pixel8(color, x + c_tilesize - 1, y + i);
+		}
+		return;
+	}
 
 	const int w = get_width();
 	const int h = get_height();
