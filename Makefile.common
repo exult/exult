@@ -407,6 +407,7 @@ EXULT_BG_FLX_OBJECTS := \
 	data/bg/blends.dat \
 	data/bg/container.dat \
 	data/bg/autonotes.txt \
+	data/bg/autonotes_pt.txt \
 	data/bg/intro_hand.shp \
 	data/bg/introsfx_mt32.flx \
 	data/bg/introsfx_sb.flx \
@@ -458,6 +459,7 @@ EXULT_SI_FLX_OBJECTS := \
 	data/si/blends.dat \
 	data/si/container.dat \
 	data/si/autonotes.txt \
+	data/si/autonotes_pt.txt \
 	data/si/ext_intro_castle.flc \
 	data/si/ext_intro_ship1.flc \
 	data/si/ext_intro_ship2.flc \

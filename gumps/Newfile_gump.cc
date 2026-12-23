@@ -41,6 +41,7 @@
 #include "party.h"
 #include "touchui.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <ctime>
@@ -142,6 +143,38 @@ public:
 			return get_text_msg(0x67E - msg_file_start);    // rd
 		}
 		return get_text_msg(0x67F - msg_file_start);    // th
+	}
+
+	static auto OkayToOverwrite() {
+		return get_text_msg(0xB20 - msg_file_start);
+	}
+
+	static auto OkayToDelete() {
+		return get_text_msg(0xB21 - msg_file_start);
+	}
+
+	static auto QuickSave() {
+		return get_text_msg(0xB23 - msg_file_start);
+	}
+
+	static auto EmptySlot() {
+		return get_text_msg(0xB24 - msg_file_start);
+	}
+
+	static auto Unreadable() {
+		return get_text_msg(0xB25 - msg_file_start);
+	}
+
+	static auto Savegame() {
+		return get_text_msg(0xB26 - msg_file_start);
+	}
+
+	static auto NoInfo() {
+		return get_text_msg(0xB27 - msg_file_start);
+	}
+
+	static auto NoScreenshot() {
+		return get_text_msg(0xB2B - msg_file_start);
 	}
 };
 
@@ -299,7 +332,7 @@ void Newfile_gump::save() {
 
 	// Already a game in this slot? If so ask to delete
 	if (selected != -2) {
-		if (!Yesno_gump::ask("Okay to write over existing saved game?")) {
+		if (!Yesno_gump::ask(Strings::OkayToOverwrite())) {
 			return;
 		}
 	}
@@ -341,7 +374,7 @@ void Newfile_gump::delete_file() {
 	}
 
 	// Ask to delete
-	if (!Yesno_gump::ask("Okay to delete saved game?")) {
+	if (!Yesno_gump::ask(Strings::OkayToDelete())) {
 		return;
 	}
 
@@ -405,9 +438,9 @@ void Newfile_gump::PaintSaveName(int line) {
 	const char* text;
 
 	if (actual_game == -1) {
-		text = "Quick Save";
+		text = Strings::QuickSave();
 	} else if (actual_game == -2 && selected != -2) {
-		text = "Empty Slot";
+		text = Strings::EmptySlot();
 	} else if (actual_game != selected || buttons[id_load]) {
 		text = games[actual_game].savename;
 	} else {
@@ -428,6 +461,25 @@ void Newfile_gump::PaintSaveName(int line) {
 		ShapeID icon(EXULT_FLX_SAV_SELECTED_SHP, 0, SF_EXULT_FLX);
 		icon.paint_shape(x + fieldx + iconx, y + fieldy + icony + line * (fieldh + fieldgap));
 	}
+}
+
+/*
+ *  Get x-coord of the load or delete button. They are moved to the right if
+ *  the translated text of the buttons before them needs more space.
+ */
+
+int Newfile_gump::get_btn_col(int id) const {
+	// Text_button grows to have this width.
+	const auto width = [](const char* text, int minimum) {
+		return std::max(minimum, sman->get_text_width(2, text) + 7);
+	};
+	const int load_col   = std::max<int>(btn_cols[1], btn_cols[0] + width(Strings::SAVE(), 40));
+	const int delete_col = std::max<int>(btn_cols[2], load_col + width(Strings::LOAD(), 39));
+	// No space for all of them?
+	if (delete_col + width(Strings::DELETE(), 59) > btn_cols[3]) {
+		return btn_cols[id == id_load ? 1 : 2];
+	}
+	return id == id_load ? load_col : delete_col;
 }
 
 /*
@@ -471,6 +523,13 @@ void Newfile_gump::paint() {
 	// Now paint the savegame details
 	if (screenshot) {
 		sman->paint_shape(x + 222, y + 2, screenshot->get_frame(0));
+	} else if (strcmp(Strings::NoScreenshot(), "No Screenshot") != 0) {
+		// The background image has this text in English, so cover it with the
+		// translated text.
+		auto*       ib8  = gwin->get_win()->get_ib8();
+		const char* text = Strings::NoScreenshot();
+		ib8->fill8(ib8->get_pixel8(x + 230, y + 8), 80, 48, x + 230, y + 8);
+		sman->paint_text(2, text, x + 270 - sman->get_text_width(2, text) / 2, y + 28);
 	}
 
 	// Need to ensure that the avatar's shape actually exists
@@ -555,12 +614,15 @@ void Newfile_gump::paint() {
 		}
 
 		if (!is_readable) {
+			const char* unreadable = Strings::Unreadable();
+			const char* savegame   = Strings::Savegame();
 			sman->paint_text(
-					2, "Unreadable", x + infox + (infow - sman->get_text_width(2, "Unreadable")) / 2, y + infoy + (infoh - 18) / 2);
-			sman->paint_text(2, "Savegame", x + infox + (infow - sman->get_text_width(2, "Savegame")) / 2, y + infoy + (infoh) / 2);
+					2, unreadable, x + infox + (infow - sman->get_text_width(2, unreadable)) / 2, y + infoy + (infoh - 18) / 2);
+			sman->paint_text(2, savegame, x + infox + (infow - sman->get_text_width(2, savegame)) / 2, y + infoy + (infoh) / 2);
 		} else {
+			const char* noinfo = Strings::NoInfo();
 			sman->paint_text(
-					4, "No Info", x + infox + (infow - sman->get_text_width(4, "No Info")) / 2,
+					4, noinfo, x + infox + (infow - sman->get_text_width(4, noinfo)) / 2,
 					y + infoy + (infoh - sman->get_text_height(4)) / 2);
 		}
 	}
@@ -677,7 +739,8 @@ bool Newfile_gump::mouse_down(
 		screenshot  = gd_shot.get();
 		details     = gd_details;
 		party       = gd_party;
-		strcpy(newname, "Quick Save");
+		strncpy(newname, Strings::QuickSave(), std::size(newname) - 1);
+		newname[std::size(newname) - 1] = 0;
 		cursor      = -1;    // No cursor
 		is_readable = true;
 		filename    = nullptr;
@@ -692,8 +755,8 @@ bool Newfile_gump::mouse_down(
 	}
 
 	if (!buttons[id_load] && want_load) {
-		buttons[id_load]
-				= std::make_unique<Newfile_Textbutton>(this, &Newfile_gump::load, Strings::LOAD(), btn_cols[1], btn_rows[0], 39);
+		buttons[id_load] = std::make_unique<Newfile_Textbutton>(
+				this, &Newfile_gump::load, Strings::LOAD(), get_btn_col(id_load), btn_rows[0], 39);
 	} else if (buttons[id_load] && !want_load) {
 		buttons[id_load].reset();
 	}
@@ -707,7 +770,7 @@ bool Newfile_gump::mouse_down(
 
 	if (!buttons[id_delete] && want_delete) {
 		buttons[id_delete] = std::make_unique<Newfile_Textbutton>(
-				this, &Newfile_gump::delete_file, Strings::DELETE(), btn_cols[2], btn_rows[0], 59);
+				this, &Newfile_gump::delete_file, Strings::DELETE(), get_btn_col(id_delete), btn_rows[0], 59);
 	} else if (buttons[id_delete] && !want_delete) {
 		buttons[id_delete].reset();
 	}

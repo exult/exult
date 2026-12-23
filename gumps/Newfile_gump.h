@@ -121,6 +121,7 @@ protected:
 
 	static const short btn_cols[5];    // x-coord of each button.
 	static const short btn_rows[5];    // y-coord of each button.
+	int                get_btn_col(int id) const;    // x-coord that fits the text.
 
 	// Text field info
 	static const short fieldx;        // Start Y of each field

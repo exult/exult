@@ -1,0 +1,328 @@
+# Brazilian Portuguese (PT-BR) autonotes for Black Gate and Forge of Virtue.
+# Same flag numbers as autonotes.txt. Flags that are only an internal name there,
+# with no sentence for the player, are left out here, so they add no note.
+
+0x3:Destruí o gerador do Tetraedro.
+0x14:Falei com Iolo.
+0x15:Falei com Spark.
+0x16:Falei com Shamino.
+0x17:Falei com Dupre.
+0x18:Em Cove, reencontrei Jaana, que já me acompanhou em outras aventuras.
+0x19:Falei com Trellek.
+0x1A:Falei com Sentri.
+0x1B:Julia, uma velha amizade, mora em Minoc. Talvez ela venha comigo.
+0x1C:Falei com Katrina.
+0x1D:Falei com Tseramed.
+0x1E:Opa, este feitiço do Armagedom é mais perigoso do que eu pensava. Olá? Tem alguém aí?
+0x28:Jaana é a curandeira de Cove.
+0x39:Entrei no Gerador e, de repente, não consigo mais lançar feitiços.
+0x3C:O que é isto? Um corpo! E uma chave? Será uma pista?
+0x3D:Agora sei a senha para sair de Trinsic. É Melro!
+0x3E:Revistei a casa de Christopher. A chave que achei abriu um baú com um medalhão, um pergaminho e ouro.
+0x3F:Christopher teve uma discussão com Klog!
+0x40:Um navio chamado Joia da Coroa estava ancorado em Trinsic quando aconteceu o assassinato.
+0x42:Por causa do assassinato em Trinsic, todos os portões estão trancados. Preciso de uma senha para sair.
+0x43:Um homem com um gancho esteve em Trinsic.
+0x44:Terminei a investigação do terrível assassinato em Trinsic.
+0x45:Recebi metade do pagamento pela investigação do assassinato. O resto virá quando eu pegar o culpado.
+0x48:Contei ao prefeito Finnigan sobre a chave que achei no corpo.
+0x4B:Falei com Petre.
+0x4C:O prefeito de Trinsic se chama Finnigan. Ele quer que eu investigue um assassinato ritual.
+0x4D:Falei com Gilberto.
+0x4E:Falei com Johnson.
+0x4F:Falei com Klog.
+0x50:Falei com Ellen.
+0x51:Falei com Apollonia.
+0x52:Chantu, de Trinsic, é um sujeito solene com vestes de curandeiro.
+0x53:Falei com Dell.
+0x54:Falei com Markus.
+0x55:Falei com Gargan.
+0x56:Falei com Caroline.
+0x57:Lá vamos nós explorar o mundo fora de Trinsic.
+0x59:Recusei o pedido do prefeito e não vou investigar o assassinato.
+0x5A:Mal cheguei e já tenho uma missão: investigar os estábulos.
+0x5B:Achei pistas suficientes para contar a Finnigan!
+0x5D:Contei algumas pistas, mas parece que preciso descobrir mais.
+0x66:Lord British me contou que a magia não funciona mais, mas acha que eu talvez ainda consiga usá-la. Ele deixou um livro de feitiços para mim junto com o resto do meu equipamento. Hum, que equipamento será esse?
+0x80:Ouvi dizer que Patterson está tendo um caso.
+0x85:Jeanette tem uma queda por Willy, o padeiro.
+0x8C:Me falaram da Voz Interior.
+0x98:Reencontrei meu velho amigo Lord British.
+0x99:Meu velho amigo Nystul parece ter perdido o juízo.
+0x9A:Chuckles, o bobo da corte de Lord British, quer fazer um jogo bobo comigo.
+0x9B:Falei com Batlin.
+0x9C:Falei com Raymundo.
+0x9D:Falei com Jesse.
+0x9E:Falei com Stuart.
+0x9F:Falei com Amber.
+0xA0:Falei com Kristy.
+0xA1:Falei com Max.
+0xA2:Falei com Nicholas.
+0xA3:Falei com Nanna.
+0xA4:Csil, também conhecido como Abrams, é um curandeiro sábio e honesto de Britain.
+0xA5:Falei com Zella.
+0xA6:Falei com Lucy.
+0xA7:Falei com Greg.
+0xA8:Falei com Neno.
+0xA9:Falei com Judith.
+0xAA:Candice, uma mulher simpática, trabalha no museu real.
+0xAB:Falei com Cynthia.
+0xAC:Falei com Patterson.
+0xAD:Falei com Carrocio.
+0xAE:Falei com Figg.
+0xAF:Falei com James.
+0xB0:Falei com Jeanette.
+0xB1:Falei com Kessler.
+0xB2:Falei com Denby.
+0xB3:Falei com Fred.
+0xB4:Falei com Kelly.
+0xB5:Willy é o padeiro de Britain e faz o pão mais gostoso.
+0xB6:Falei com Gaye.
+0xB7:Falei com Coop.
+0xB8:Falei com Grayson.
+0xB9:Falei com Diane.
+0xBA:Falei com Clint.
+0xBB:Gordon vende peixe com fritas em sua carruagem, em Britain.
+0xBC:Falei com Sean.
+0xBD:Falei com Brownie.
+0xBE:Falei com Mack.
+0xBF:Falei com Snaz.
+0xC0:Falei com Millie.
+0xC1:Falei com Geoffrey.
+0xC2:Falei com Wislem.
+0xC3:Falei com Sherry.
+0xC4:Falei com Boots.
+0xC5:Falei com Bennie.
+0xC6:Falei com Weston.
+0xC7:Falei com Miranda.
+0xC8:Falei com Inwisloklem.
+0xC9:Falei com Nell.
+0xCA:Falei com Charles.
+0xCB:Willy me contratou para assar pão.
+0xCC:Lord British investigou a prisão de Weston e vai soltá-lo.
+0xCD:Um homem chamado Weston está preso no alto do castelo de Britain. A prisão pode ser injusta. Preciso falar com meu amigo Lord British sobre isso.
+0xD1:Também houve um assassinato ritual em Britain há alguns anos. Preciso investigar isso!
+0xD3:Mesmo com a magia falhando, Lord British ainda consegue me curar e, às vezes, até ressuscitar alguém do meu grupo. Isso pode ser útil em certos momentos.
+0xDA:Batlin sumiu depois que falei com ele levando o Cubo comigo.
+0xDD:Lord British me deu o seu Orbe das Luas, mas avisou que os portais lunares não são mais estáveis.
+0xE7:Falei com Rudyom.
+0xE8:Falei com Nastassia.
+0xE9:Falei com Rayburt.
+0xEA:Falei com Lord Heather.
+0xEB:Falei com Pamela.
+0xEC:Falei com Zinaida.
+0xED:Falei com De Maria.
+0xEF:Não sei por que fiz isso, mas perguntei o nome a Jaana. Deve ser a idade.
+0x100:Uma cigana leu meu futuro. Preciso mesmo encontrar o Senhor do Tempo, e os fogos-fátuos sabem como falar com ele.
+0x101:Infelizmente, tive que deixar Julia para trás. Ela não está mais no meu grupo.
+0x108:Convidei Julia para o meu grupo, e ela veio com prazer!
+0x10C:Falei com Elynor.
+0x10D:Falei com Gregor.
+0x10E:Falei com Margareta.
+0x10F:Falei com Sasha.
+0x110:Gladstone, de Minoc, é soprador de vidro e escultor.
+0x111:Falei com Xanthia.
+0x112:Falei com Zorn.
+0x113:Falei com Seara.
+0x114:Falei com Karl.
+0x115:Falei com Owen.
+0x116:Falei com Burnside.
+0x117:Falei com Rutherford.
+0x118:Falei com William.
+0x119:Falei com Karenna.
+0x11A:Falei com Jakher.
+0x11B:Falei com Jergi.
+0x11C:Falei com Mikos.
+0x11D:Falei com Fodus.
+0x11F:Ah, não, outro assassinato. Desta vez, na serraria de Minoc. Há algo errado aqui.
+0x121:Julia acha Spark uma graça e muito educado.
+0x127:O Senhor do Tempo me contou sobre o maligno Guardião e seu plano de entrar em Britânia por um portal lunar negro, na hora do Alinhamento Astronômico.
+0x133:Os fogos-fátuos não vão me ajudar de graça. Eles pediram que eu lhes entregue o caderno de Alagner, a pessoa mais sábia da Britânia, que mora na ilha de Nova Magincia.
+0x13C:Falei com um emp.
+0x13D:Falei com Saralek.
+0x13E:Falei com Tavenor.
+0x13F:Falei com Salamon.
+0x140:Falei com Nicodemus.
+0x141:Falei com Thad.
+0x142:Falei com Bradman.
+0x143:Falei com Sir Jeff.
+0x144:Falei com Tiery.
+0x145:Falei com Perrin.
+0x146:Falei com Reyna.
+0x147:Falei com Taylor.
+0x148:Falei com Kreg.
+0x149:Falei com Gharl.
+0x14A:Falei com D'Rel.
+0x14B:Falei com Smith.
+0x14C:Falei com Aimi.
+0x14D:Falei com Penni.
+0x14E:Falei com Ben.
+0x14F:Falei com Goth.
+0x150:Finalmente falei com os fogos-fátuos. Só consegui graças ao apito que Trellek, o simpático emp, me deu.
+0x157:Entreguei o maldito caderno aos fogos-fátuos. Em troca, eles me passaram a mensagem do Senhor do Tempo e me disseram como chegar até ele no Santuário da Espiritualidade.
+0x171:Falei com De Snel.
+0x172:Falei com Joseph.
+0x173:Falei com Kliftin.
+0x174:Falei com Ophelia.
+0x175:Falei com Daphne.
+0x176:Falei com Sprellic.
+0x177:Falei com Vokes.
+0x178:Falei com Syria.
+0x179:Falei com Timmons.
+0x189:Falei com Alagner.
+0x18A:Falei com Russell.
+0x18B:Falei com Boris.
+0x18C:Falei com Magenta.
+0x18D:Falei com Henry.
+0x18E:Falei com Constance.
+0x18F:Falei com Robin.
+0x190:Falei com Battles.
+0x191:Falei com Leavell.
+0x192:Falei com Sam.
+0x1C2:Falei com Caine.
+0x1C3:Falei com o Barqueiro.
+0x1C4:Falei com Markham.
+0x1C5:Falei com o Liche.
+0x1C6:Falei com Horance.
+0x1C7:Falei com Trent.
+0x1C8:Falei com Mordra.
+0x1C9:Falei com Rowena.
+0x1CA:Falei com Paulette.
+0x1CB:Falei com Quenton.
+0x1CC:Falei com Forsythe.
+0x1D4:Falei com o Senhor do Tempo.
+0x1F7:Falei com Brion.
+0x1F8:Falei com Penumbra.
+0x1F9:Falei com Nelson.
+0x1FA:Falei com Zelda.
+0x1FB:Reencontrei minha velha amiga Mariah em Moonglow.
+0x1FC:Falei com Rankin.
+0x1FD:Falei com Balayna.
+0x1FE:Falei com Tolemac.
+0x1FF:Falei com Cubolt.
+0x200:Falei com Morz.
+0x201:Falei com Jillian.
+0x202:Falei com Effrem.
+0x203:Falei com Chad.
+0x204:Elad é o curandeiro de Moonglow e sonha com aventuras.
+0x205:Falei com Phearcy.
+0x206:Falei com Addom.
+0x207:Falei com Frank.
+0x208:Falei com Carlyn.
+0x212:Me contaram que houve um roubo em Paws.
+0x213:Feridwyn acusou Tobias do roubo em Paws.
+0x218:Descobri que Garritt era o ladrão em Paws.
+0x21A:Camille me deu trigo para entregar a Thurston.
+0x21D:Entreguei a Thurston o trigo de Camille.
+0x21F:Falei com Thurston.
+0x220:Falei com Feridwyn.
+0x221:Falei com Brita.
+0x222:Falei com Alina.
+0x223:Falei com Merrick.
+0x224:Falei com Garritt.
+0x225:Falei com Morfin.
+0x226:Falei com Beverlea.
+0x227:Falei com Komor.
+0x228:Falei com Fenn.
+0x229:Falei com Andrew.
+0x22A:Camille é uma viúva trabalhadora. Ela cuida da fazenda em Paws com seu filho Tobias.
+0x22B:Falei com Tobias.
+0x22C:Falei com Polly.
+0x234:Camille veio correndo dizer que seu filho é inocente do roubo em Paws.
+0x245:Falei com Draxinusom.
+0x246:Falei com Inforlem.
+0x247:Em Terfin, conheci Inmanilem.
+0x248:Falei com Teregus.
+0x249:Falei com Runeb.
+0x24A:Falei com Quan.
+0x24B:Falei com Quaeven.
+0x24C:Falei com Silamo.
+0x24D:Falei com Sarpling.
+0x24E:Falei com Forbrak.
+0x24F:Falei com Betra.
+0x256:Falei com Martingo.
+0x25E:Alguém danificou a estátua do meu amigo Lord British no Forte da Serpente. Sir John-Paul quer que eu descubra quem foi.
+0x261:Foi Sir Pendaran quem danificou a estátua de Lord British no Forte da Serpente.
+0x269:Menion é um ferreiro que conheci no Forte da Serpente.
+0x26A:Falei com Pendaran.
+0x26B:Falei com Jehanne.
+0x26C:Falei com Sir John-Paul.
+0x26D:Falei com Richter.
+0x26E:No Forte da Serpente, conheci Horffe, o chefe da segurança. Ele me lembra alguém.
+0x26F:Falei com Jordan.
+0x270:Falei com Denton.
+0x271:Lady Tory, do Forte da Serpente, me lembra uma certa Deanna.
+0x272:Lady Leigh, do Forte da Serpente, me lembra uma certa médica.
+0x273:Falei com Ian.
+0x277:Riky, o bebê de Lady Tory, foi levado por harpias. Preciso salvá-lo.
+0x278:Salvei o bebê Riky das harpias!
+0x27A:Lady Leigh me contou que é curandeira.
+0x288:Falei com Cador.
+0x289:Falei com Mara.
+0x28A:Falei com Zaksam.
+0x28B:Falei com Eldroth.
+0x28C:Falei com Yongi.
+0x28D:Falei com Blorn.
+0x28E:Falei com Auston.
+0x28F:Falei com Liana.
+0x290:Falei com Lap-Lem.
+0x291:Falei com Yvella.
+0x292:Falei com Catherine.
+0x293:Falei com For-Lem.
+0x294:Falei com Ansikart.
+0x295:Falei com Wis-Sur.
+0x296:Falei com Anmanivas.
+0x297:Falei com Foranamo.
+0x298:Falei com Aurvidlem.
+0x2A9:Falei com Danag.
+0x2AA:Falei com Wench.
+0x2AB:Falei com Glenno.
+0x2AC:Falei com Martine.
+0x2AD:Falei com Roberto.
+0x2AE:Falei com Sintag.
+0x2AF:Falei com Blacktooth.
+0x2B0:Falei com o Mole.
+0x2B1:Falei com Lucky.
+0x2B2:Falei com Budo.
+0x2B3:Falei com Gordy.
+0x2B4:Falei com Mandy.
+0x2B5:Falei com Smithy.
+0x2B8:Falei com Paul.
+0x2B9:Falei com Meryl.
+0x2BA:Falei com Dustin.
+0x2BB:Falei com Gorn.
+0x2BC:Falei com Owings.
+0x2BD:Falei com Malloy.
+0x2BE:Falei com Grod.
+0x2BF:Falei com Papai.
+0x2C0:Falei com Mamãe.
+0x2C2:Falei com Sullivan.
+0x2C3:Falei com Anton.
+0x2C4:Falei com Eiko.
+0x2C5:Falei com Amanda.
+0x2C6:Falei com Kissme.
+0x2C8:Falei com Cairbre.
+0x2C9:Falei com Kallibrus.
+0x2CA:Falei com Wayne.
+0x2CB:Falei com Cosmo.
+0x2CC:Falei com Iriale.
+0x2CD:Falei com Lasher.
+0x2CE:Falei com Garok.
+0x2CF:Falei com Iskander.
+0x2ED:Lancei uma Tempestade Mágica.
+0x2FE:Falei do terremoto a Lord British, e ele me contou que a Ilha do Fogo, onde derrotei Exodus, emergiu. Contou também de três santuários que construiu lá. Para eu visitar a ilha, ele me ofereceu seu navio, o Ankh Dourado, ancorado em Vesper.
+0x30C:Consegui banir o Núcleo Sombrio de Exodus para o vazio etéreo!
+0x30D:Recebi a recompensa de Lord British por investigar a Ilha do Fogo.
+0x310:Um homem cego e exilado chamado Erethian vive na Ilha do Fogo.
+0x311:Falei com Dracothraxus.
+0x313:Na Ilha do Fogo, conheci um demônio chamado Arcadion, preso em um espelho. Ele quer que eu o liberte.
+0x315:Falei com Bollux.
+0x316:Visitei o Santuário da Verdade.
+0x31A:Visitei o Santuário do Amor.
+0x329:Visitei o Santuário da Coragem.
+0x32D:Melhorei a espada de pedra-negra.
+0x32F:Com a gema, quebrei o espelho para libertar o demônio Arcadion, mas agora ele está preso na gema.
+0x330:Prendi o demônio Arcadion à espada de pedra-negra.
+0x331:Não vou ajudar um demônio!
+0x332:Não confio em Erethian e aceitei ajudar o demônio Arcadion.
+0x337:Trabalhar na forja é duro. Finalmente consegui forjar a espada de pedra-negra.

@@ -2,7 +2,6 @@
 # game-specific ones.
 # Brazilian Portuguese (PT-BR) translation.
 # Archaic NPC speech ("thou") uses "tu"; modern "you" uses "você".
-# The cheat screen (0x8F0 - 0xA6F) is not translated yet and falls back to English.
 0x500:Põe essa cadeira no lugar!
 0x501:Ladrão!!
 0x502:Canalha!!
@@ -348,7 +347,7 @@
 0x66B:Hora
 0x66C:Arquivo
 #Buttons
-0x66D:CARREGAR
+0x66D:ABRIR
 0x66E:SALVAR
 0x66F:EXCLUIR
 
@@ -777,6 +776,348 @@
 #cheat_screen_strings.h
 # 0x8F0 - 0xA6F: not translated yet (falls back to English).
 
+0x8F0:Opção->
+0x8F1:_
+0x8F2: Sair
+0x8F3:Tela de trapaças avançadas
+0x8F4:Rodando: 
+0x8F5:Hora atual: 
+0x8F6:Dia: 
+0x8F7:Coordenadas 
+0x8F8:Norte
+0x8F9:Sul
+0x8FA:Mapa #
+0x8FB:Oeste
+0x8FC:Leste
+0x8FD:Coords em hex 
+0x8FE:Coords em dec 
+0x8FF:Não
+0x900:Sim
+0x901:Não
+0x902:Sim
+0x903: Aperte uma tecla
+0x904:Esperando soltar: 
+0x905: dedos
+0x906: dedo
+0x907: Botão esquerdo do mouse
+0x908: Botão do meio do mouse
+0x909: Botão direito do mouse
+0x90A: Tecla 
+0x90B: Tecla desconhecida #
+#3 char key names
+0x90C:ESC
+0x90D:???
+0x90E:Tab
+0x90F:RET
+0x910:BS
+# Prompt Messages
+0x911:Digite um comando.
+0x912:Aperte uma tecla.
+0x913:NPC inválido.
+0x914:Objeto inválido.
+0x915:Comando inválido.
+0x916:Cancelado
+0x917:Falta o valor
+0x918:Valor inválido
+0x919:Qual NPC?
+0x91A:Número do NPC
+0x91B: para cancelar
+0x91C:Hora ajustada.
+0x91D:Hora inválida.
+0x91E:Shape inválido.
+
+0x920:Shape alterado.
+0x922:Nome alterado.
+0x923:Arquivo errado. Use o SHAPES.VGA.
+0x924:Digite o valor.
+0x925:Digite o minuto.
+0x926:Digite a hora.
+0x927:Digite o dia.
+0x928:Digite o shape
+0x929:Digite a atividade
+0x92A:Digite a coord. X.
+0x92B:Digite a coord. Y.
+0x92C:Digite a coord. Z.
+0x92D:Digite a elevação.
+0x92E:Digite a flag global
+0x92F:Digite a flag de NPC
+0x930:Digite a temperatura
+0x931:Digite a latitude.
+0x932:Digite a longitude.
+0x934:Digite um novo nome...
+0x935:  Mín: 
+0x936:  Máx: 
+0x937:Indicar objeto
+0x938:Indicar NPC
+0x939:Navegar
+0x93A:Digite o quadro
+0x93B:Aperte
+0x93C: para sair agora
+
+# Schedules - 35 indices 0x940 - 0x962
+0x940:Combate
+0x941:Ronda hor.
+0x942:Ronda vert.
+0x943:Conversar
+0x944:Dançar
+0x945:Comer
+0x946:Lavrar
+0x947:Cuidar loja
+0x948:Minerar
+0x949:Perseguir
+0x94A:Parado
+0x94B:Vadiar
+0x94C:Vagar
+0x94D:Ferreiro
+0x94E:Dormir
+0x94F:Esperar
+0x950:Sentar
+0x951:Pastar
+0x952:Assar pão
+0x953:Costurar
+0x954:Tímido
+0x955:Laboratório
+0x956:Ladrão
+0x957:Garçom
+0x958:Especial
+0x959:Brincar
+0x95A:Comer fora
+0x95B:Duelar
+0x95C:Pregar
+0x95D:Patrulhar
+0x95E:Escritório
+0x95F:Seguir Avt
+0x960:Ir p/ rotina
+0x961:Manutenção da rua
+0x962:Prender o Avatar
+
+
+# NPC flags 64 indices 0x970 - 0x9AF (some empty)
+0x970:: invisível
+0x971:: dormindo
+0x972:: encantado
+0x973:: amaldiçoado
+0x974:: morto
+0x976:: no grupo
+#0x975:
+0x977:: paralisado
+
+0x978:: envenenado
+0x979:: proteção
+0x97A:: em barcaça andando
+0x97B:: pode ser pego
+0x97C:: força mágica
+0x97D:: imunidades
+0x97E:: não morre
+0x97F:: em ação
+
+0x980:: não mover/bg não desenhar
+0x981:: si em barcaça andando
+0x982:: temporário
+#0x983:
+0x984:: marinheiro
+0x985:: pode pousar
+0x986:: não desenhar/bg não mover
+0x987:: na masmorra
+
+#0x988:
+0x989:: confuso
+0x98A:: em movimento
+#0x98B:
+0x98C:: já falou
+0x98D:: torneio
+0x98E:: si zumbi
+0x98F:: sem magia
+
+0x990:: polimorfo
+0x991:: tatuado
+0x992:: leu
+0x993:: petra
+0x994:: si rei lagarto
+0x995:: congelado
+0x996:: nu
+
+
+# Alignments - 4 Indices 0x9B0 - 0x9B3
+0x9B0:Neutro
+0x9B1:Bom
+0x9B2:Mau
+0x9B3:Caótico
+
+#Menu Item Labels
+# Note Most menu items use the first character as the key binding. 
+# Only characters that map to a valid SDK_Keycode will work
+# This Means only keys on a US Keyboard.
+# Accented or shifted characters will not work.
+# For convienience both uppercase and lowercase letters will work
+# Menu items bound to arrow keys 
+# can not have their key bindings changed here
+#Business Menu 
+0x9B8: Definir
+0x9B9: local
+0x9BA: Limpar
+0x9BB:Trocar atividade
+0x9BC:Reverter
+
+
+# Root Menu
+0x9E0:Paperdolls..: 
+0x9E1:Modo Deus...: 
+0x9E2:Arquimago...: 
+0x9E3:Infravisão..: 
+0x9E4:Hack mover..: 
+0x9E5:Ver eggs....: 
+0x9E6:Definir hora
+0x9E7:Ferramenta de NPC
+0x9E8:Usecode
+0x9E9:Teleporte
+0x9EA:Ritmo do tempo: 
+
+#NPC Menu
+0x9F0:Agenda do NPC
+0x9F1:Mudar shape
+0x9F2:Exper.
+0x9F3:Flags do NPC
+0x9F4:1 Nome
+0x9F5:Status
+0x9F6:2 Pontos de treino
+0x9F7:Teleporte até o NPC
+0x9F8:Paleta de cores
+0x9F9:Vir até o Avatar
+0x9FA: Mudar NPC
+0x9FB:Percorrer NPCs
+0x9FC:NPC 
+0x9FD:Loc 
+0x9FE:Shape 
+0x9FF:Atividade atual: 
+0xA00:Nível: 
+0xA01:  Vida: 
+0xA02:Treino: 
+0xA03:Experiência: 
+0xA04: (sem uso)
+0xA05:Já falou
+0xA06:Não falou
+0xA07:Item usecode 
+0xA08: função 
+0xA09:Função usecode 
+0xA0A:Índole: 
+0xA0B:orig.: 
+0xA0C:Polimorfo de 
+0xA0D:NPC inválido!
+0xA0E:Sem local. Fora do mapa
+
+0xA10:Destreza.....
+0xA11:Alimentação..
+0xA12:Inteligência.
+0xA13:Força........
+0xA14:Combate......
+0xA15:Vida.........
+0xA16:Pontos magia.
+0xA17:Mana.........
+#NPC Flags
+0xA18:A Dorme..
+0xA19:B Encant.
+0xA1A:C Amald..
+0xA1B:D Paral..
+0xA1C:E Enven..
+0xA1D:F Proteg.
+0xA1E:G Tornei.
+0xA1F:H Polim..
+0xA20: Avançado
+0xA21:I Grupo..
+0xA22:J Invis..
+0xA23:K Voa....
+0xA24:L Anda...
+0xA25:M Nada...
+0xA26:N Etéreo.
+0xA27:O Tutel..
+0xA28:P Conjur.
+0xA29:7 Nu.....
+0xA2A:Q Invoc..
+0xA2B:R Sangra.
+0xA2C:S Sexo...
+0xA2D:T Pele...
+0xA2E:4 Leu....
+0xA2F:U Falou..
+0xA30:V SemMag.
+0xA31:ID#:
+0xA32:W Congel.
+0xA33:Y Temp:
+0xA34:Calor:
+0xA35:5 Petra..
+0xA36:N
+0xA37:S
+0xA38:M
+0xA39:F
+#advanced Flag Menu and Global Flags
+0xA3A:Flag LIGADA
+0xA3B:Flag DESLIGADA
+0xA3C:Trocar flag
+0xA3D:Flag de NPC 
+0xA3E:Flag global 
+0xA3F:(sem nome)
+0xA40: Mudar flag
+0xA41:Percorrer flags
+0xA42:Flags globais
+
+#teleport Menu
+0xA43:Coordenadas geográficas
+0xA44:Posição em tiles
+0xA45:NPC por número
+0xA46:Mapa por número
+0xA47:Latitude
+0xA48:Norte ou 
+0xA49:Sul?           
+0xA4A:Longitude
+0xA4B:Oeste ou 
+0xA4C:Leste?         
+0xA4D:Menu de teleporte
+0xA4E:Perigoso
+0xA4F:use com cuidado
+0xA50:de
+0xA51:No mapa #
+0xA52:Coords 
+0xA53:NPC fora do mapa: não dá para teleportar
+
+#palette effect Menu
+#menu items
+0xA54:Remapear rampa
+0xA55:Xform
+0xA56:Deslocar
+0xA57:Limpar
+#display Strings
+0xA58:Efeito de paleta: 
+0xA59:Nenhum
+0xA5A:Todas as rampas para 
+0xA5B:Rampa 
+0xA5C: para 
+0xA5D:Xform 
+0xA5E:Deslocar 
+0xA5F:Da rampa: Todas
+0xA60:Da rampa: 
+
+#prompts
+0xA61: Rampa de origem
+0xA62: ou 255 p/ todas
+0xA63: Índice do XFORM
+0xA64: Valor do deslocamento
+0xA65: Rampa de destino
+
+#usecode Menu
+#prompts
+0xA66:Número do usecode
+0xA67:Número de usecode inválido
+0xA68:ID do evento de usecode
+0xA69:Número de evento inválido
+#display
+0xA6A:Menu do usecode
+0xA6B:Perigoso
+0xA6C:use com cuidado
+#menu items
+0xA6D:Chamar usecode
+0xA6E:Recarregar usecode
+0xA6F:Editor de flags
+
 #UIOptions_gump.cc
 0xB00:Tamanho:
 0xB01:Método de escala:
@@ -805,3 +1146,27 @@
 0xB18:Relâmpago
 0xB19:Luz única
 0xB1A:Muitas luzes
+
+#Newfile_gump.cc, File_gump.cc
+0xB20:Gravar por cima do jogo salvo?
+0xB21:Excluir o jogo salvo?
+0xB22:Carregar e perder o jogo atual?
+0xB23:Salvamento rápido
+0xB24:Espaço vazio
+0xB25:Jogo salvo
+0xB26:ilegível
+0xB27:Sem informações
+
+#ucinternal.cc
+# Conversation answer chosen by the Escape key, besides "bye".
+# Must be exactly the word used for "bye" in a translated usecode.
+0xB28:adeus
+
+#cheat_screen_actors.cc
+0xB29:Agenda:
+
+#AudioOptions_gump.cc
+0xB2A:Nenhuma
+
+#Newfile_gump.cc
+0xB2B:Sem imagem
