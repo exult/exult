@@ -24,6 +24,7 @@ EXULT_FLX_OBJECTS = \
 	exultmsg_de.txt \
 	exultmsg_es.txt \
 	exultmsg_fr.txt \
+	exultmsg_pt.txt \
 	scroll_left.shp \
 	scroll_right.shp \
 	checkmark_background.shp \
@@ -108,6 +109,7 @@ EXULT_BG_FLX_OBJECTS = \
 	bg/blends.dat \
 	bg/container.dat \
 	bg/autonotes.txt \
+	bg/autonotes_pt.txt \
 	bg/intro_hand.shp \
 	bg/gump_info.txt \
 	bg/global_flags.txt
@@ -154,6 +156,7 @@ EXULT_SI_FLX_OBJECTS = \
 	si/blends.dat \
 	si/container.dat \
 	si/autonotes.txt \
+	si/autonotes_pt.txt \
 	si/ext_intro_castle.flc \
 	si/ext_intro_ship1.flc \
 	si/ext_intro_ship2.flc \

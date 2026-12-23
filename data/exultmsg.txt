@@ -220,6 +220,7 @@
 0x5D8:Built-in fonts:
 0x5D9:Original
 0x5DA:Serif
+0x5DC:Portuguese
 
 # Gamemenu_gump.cc
 0x5E0:Load/Save Game
@@ -1032,7 +1033,7 @@
 0xA2C:S Sex....
 0xA2D:T Skin...
 0xA2E:4 Read...
-0xA3F:U Met....
+0xA2F:U Met....
 0xA30:V NoCast.
 0xA31:ID#:
 0xA32:W Freeze.
@@ -1140,3 +1141,27 @@
 0xB18:Lightning
 0xB19:Single light
 0xB1A:Many lights
+
+#Newfile_gump.cc, File_gump.cc
+0xB20:Okay to write over existing saved game?
+0xB21:Okay to delete saved game?
+0xB22:Okay to load over your current game?
+0xB23:Quick Save
+0xB24:Empty Slot
+0xB25:Unreadable
+0xB26:Savegame
+0xB27:No Info
+
+#ucinternal.cc
+# Conversation answer chosen by the Escape key, besides "bye".
+# Must be exactly the word used for "bye" in a translated usecode.
+0xB28:bye
+
+#cheat_screen_actors.cc
+0xB29:Schedules:
+
+#AudioOptions_gump.cc
+0xB2A:None
+
+#Newfile_gump.cc
+0xB2B:No Screenshot

@@ -35,11 +35,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "Gump_button.h"
 #include "Gump_manager.h"
+#include "Text_button.h"
 #include "Yesno_gump.h"
 #include "exult.h"
 #include "font.h"
 #include "game.h"
 #include "gamewin.h"
+#include "items.h"
 #include "mouse.h"
 
 #include <cstring>
@@ -79,14 +81,57 @@ bool Yesno_button::activate(MouseButton button) {
 }
 
 /*
+ *  The images of the buttons have English text, so use buttons with text if
+ *  "Yes" and "No" are translated. They must cover the holes that the image of
+ *  the box has for the original buttons (43-63 and 66-84), and grow outwards.
+ */
+
+class Yesno_text_button : public Text_button {
+	int isyes;    // 1 for 'yes', 0 for 'no'.
+public:
+	Yesno_text_button(Gump* par, const char* str, int yes) : Text_button(par, str, 65, 36, 22, 12), isyes(yes) {
+		if (isyes) {
+			x = 64 - width;
+		}
+	}
+
+	// What to do when 'clicked':
+	bool activate(MouseButton button) override {
+		if (button != MouseButton::Left) {
+			return false;
+		}
+		static_cast<Yesno_gump*>(parent)->set_answer(isyes);
+		return true;
+	}
+};
+
+static bool is_yesno_translated() {
+	return strcmp(GumpStrings::Yes(), "Yes") != 0 || strcmp(GumpStrings::No(), "No") != 0;
+}
+
+// Check if key is the first letter of the (translated) answer.
+static bool is_answer_key(SDL_Keycode chr, const char* answer) {
+	const char first = answer[0];
+	if (first >= 'A' && first <= 'Z') {
+		return chr == static_cast<SDL_Keycode>(first - 'A' + SDLK_A);
+	}
+	return first >= 'a' && first <= 'z' && chr == static_cast<SDL_Keycode>(first - 'a' + SDLK_A);
+}
+
+/*
  *  Create a yes/no box.
  */
 
 Yesno_gump::Yesno_gump(const std::string& txt, const char* font)
 		: Modal_gump(nullptr, game->get_shape("gumps/yesnobox")), text(txt), fontname(font), answer(-1) {
 	set_object_area(TileRect(6, 5, 116, 32));
-	add_elem(new Yesno_button(this, yesx, yesnoy, 1));
-	add_elem(new Yesno_button(this, nox, yesnoy, 0));
+	if (is_yesno_translated()) {
+		add_elem(new Yesno_text_button(this, GumpStrings::Yes(), 1));
+		add_elem(new Yesno_text_button(this, GumpStrings::No(), 0));
+	} else {
+		add_elem(new Yesno_button(this, yesx, yesnoy, 1));
+		add_elem(new Yesno_button(this, nox, yesnoy, 0));
+	}
 }
 
 /*
@@ -109,9 +154,9 @@ void Yesno_gump::paint() {
 
 bool Yesno_gump::key_down(SDL_Keycode chr, SDL_Keycode unicode) {
 	ignore_unused_variable_warning(unicode);
-	if (chr == SDLK_Y || chr == SDLK_RETURN) {
+	if (chr == SDLK_Y || chr == SDLK_RETURN || is_answer_key(chr, GumpStrings::Yes())) {
 		set_answer(1);
-	} else if (chr == SDLK_N || chr == SDLK_ESCAPE) {
+	} else if (chr == SDLK_N || chr == SDLK_ESCAPE || is_answer_key(chr, GumpStrings::No())) {
 		set_answer(0);
 	}
 	return true;
