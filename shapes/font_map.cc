@@ -158,6 +158,10 @@ void set_font_map_use_special_chars(bool value) {
 	font_map_use_special_chars = value;
 }
 
+bool get_font_map_use_special_chars() {
+	return font_map_use_special_chars;
+}
+
 void translate_usecode_text(std::string& text) {
 	translate_utf8_to_font_hex(text, font_map_use_special_chars);
 }
