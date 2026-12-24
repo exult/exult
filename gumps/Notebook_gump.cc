@@ -31,6 +31,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "exult.h"
 #include "exult_flx.h"
 #include "fnames.h"
+#include "font_map.h"
 #include "game.h"
 #include "gameclk.h"
 #include "gamewin.h"
@@ -157,8 +158,15 @@ void One_note::write(ostream& out) {
 		out << "<gflag> " << gflag << " </gflag>" << endl;
 	}
 	out << "<text>" << endl;
+	// Store special characters as UTF-8. Their font codes are control characters,
+	// which would be trimmed or end the file early when it is read back.
+	string utf8;
+	char   buf[FONT_MAP_MAX_UTF8_BYTES + 1];
+	for (const char ch : text) {
+		utf8.append(buf, translate_font_hex_to_utf8(static_cast<unsigned char>(ch), buf));
+	}
 	// Encode entities (prevents crashes on load with ampersands).
-	out << encode_entity(text);
+	out << encode_entity(utf8);
 	out << endl << "</text>" << endl;
 	out << "</note>" << endl;
 }
@@ -929,8 +937,11 @@ void Notebook_gump::read() {
 			}
 		} else if (notend.first == "note/text") {
 			if (note) {
+				// Convert UTF-8 back to font codes
+				string text = notend.second;
+				translate_usecode_text(text);
 				// Add text with line breaks directly to the note
-				note->add_text_with_line_breaks(notend.second);
+				note->add_text_with_line_breaks(text);
 			}
 		} else if (notend.first == "note/gflag") {
 			int gf;
@@ -959,7 +970,7 @@ void Notebook_gump::read_auto_text_file(const char* filename) {
 			return IFileDataSource(filename, true);
 		}();
 		if (notesfile.good()) {
-			Text_msg_file_reader reader(notesfile);
+			Text_msg_file_reader reader(notesfile, get_font_map_use_special_chars());
 			reader.get_global_section_strings(auto_text);
 		}
 	}
@@ -973,7 +984,7 @@ void Notebook_gump::read_auto_text() {
 			cout << "Loading patch autonotes" << endl;
 			IFileDataSource notesfile(PATCH_AUTONOTES, true);
 			if (notesfile.good()) {
-				Text_msg_file_reader reader(notesfile);
+				Text_msg_file_reader reader(notesfile, get_font_map_use_special_chars());
 				reader.get_global_section_strings(auto_text);
 			}
 		} else {
@@ -981,7 +992,7 @@ void Notebook_gump::read_auto_text() {
 			IExultDataSource    notesfile(resource.str, resource.num);
 			if (notesfile.good()) {
 				cout << "Loading default autonotes" << endl;
-				Text_msg_file_reader reader(notesfile);
+				Text_msg_file_reader reader(notesfile, get_font_map_use_special_chars());
 				reader.get_global_section_strings(auto_text);
 			}
 		}
@@ -1059,7 +1070,12 @@ void One_note::add_text_with_line_breaks(const std::string& input) {
 	int                current_line_width = 0;
 
 	// Parse word by word, not line by line
-	while (iss >> word) {
+	// Only split at spaces: some special characters have the font code of a
+	// form feed or vertical tab.
+	while (std::getline(iss, word, ' ')) {
+		if (word.empty()) {
+			continue;
+		}
 		// Calculate word width
 		int word_width = sman->get_text_width(font, word.c_str());
 
