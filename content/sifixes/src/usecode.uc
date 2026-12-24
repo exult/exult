@@ -160,6 +160,8 @@
 
 // Clears a flag to allow asking Kylista about the breastplate
 #include "npcs/kylista.uc"
+// Removes the Pomdirgun topic from Standarr once it has been asked about
+#include "npcs/standarr.uc"
 
 // Fixes setting the Met flag so his name appears on single-click
 #include "npcs/myauri.uc"

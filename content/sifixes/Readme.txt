@@ -182,6 +182,10 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
+version 0.15.20 - 2026-12-24
+	- Standarr no longer offers "Pomdirgun" for ever once Pomdirgun is dead. The
+	  original conversation added the answer where every other topic removes it
+	  (Conquests issue #19, reported by KnightCaptainU7).
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)
