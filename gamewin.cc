@@ -948,6 +948,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	cheat.set_map_editor(false);
 	Combat::resume();
 	tqueue->clear();    // Remove all entries.
+	npc_prox->clear();
 	clear_dirty();
 	Usecode_script::clear();    // Clear out all scheduled usecode.
 	// Most NPCs were deleted when the map is cleared; we have to deal with some
