@@ -182,6 +182,11 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
+version 0.15.22 - 2026-12-25
+	- The party follows the Avatar again when the Fawn trial ends. The original
+	  set every party member to wait when the trial began, but freed them only
+	  at the end of the first day, so they stayed where they were after the
+	  verdict (Conquests issue #15, reported by KnightCaptainU7).
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)
