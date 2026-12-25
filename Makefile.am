@@ -177,6 +177,14 @@ bin_PROGRAMS =
 endif
 endif
 
+# Unit tests (make check). serial-tests avoids needing automake's test-driver.
+AUTOMAKE_OPTIONS = serial-tests
+# Regression test: dragging a terrain object when map-editing moves its tile out of the template.
+check_PROGRAMS = test_terrain_drag_leftover
+TESTS = test_terrain_drag_leftover
+test_terrain_drag_leftover_SOURCES = tests/test_terrain_drag_leftover.cc
+test_terrain_drag_leftover_CPPFLAGS = $(AM_CPPFLAGS)
+
 EXTRA_DIST = 	\
 	README \
 	FAQ \
