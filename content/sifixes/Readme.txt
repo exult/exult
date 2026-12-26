@@ -119,6 +119,8 @@ version: 0.15.15
 	- Dupre can no longer be resurrected after he sacrifices himself.
 	- The skeleton in Vasculio's magic cell no longer comes back, begging to be
 	  freed, after you have freed (and killed) him.
+	- Wilfred and Sethys can now be resurrected: Thoxa and the Hourglass of Fate
+	  find their bodies too. (Boydon still can't: he falls apart when he dies.)
 	- Iolo, Shamino and Dupre will all refuse to leave the party while you are
 	  on the Spinebreaker Mountains. They will also refuse any blue potions you
 	  offer them while there...
@@ -182,6 +184,12 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
+version 0.15.19 - 2026-12-24
+	- Wilfred and Sethys can now be resurrected. The body search (0x8FB) only
+	  looked for body shapes 400 and 414, but their bodies are shape 402. It now
+	  looks for every SI body shape, and finds every body the party carries.
+	  Boydon is excluded on purpose: his death blows him into parts, and he is
+	  not meant to be raised.
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)
