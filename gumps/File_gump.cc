@@ -418,6 +418,10 @@ void File_gump::save() {
 			return;
 		}
 	}
+	if (!gwin->can_save()) {
+		cout << "Cannot save while another map is shown." << endl;
+		return;
+	}
 	gwin->write();    // First flush to 'gamedat'.
 	gwin->save_gamedat(num, focus->get_text());
 	cout << "Saved game #" << num << " successfully." << endl;
