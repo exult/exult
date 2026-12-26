@@ -177,6 +177,13 @@ bin_PROGRAMS =
 endif
 endif
 
+# Regression test: outlining a flat (non-RLE) frame must not abort. Built and run by "make check".
+check_PROGRAMS = test_outline_flat_frame
+TESTS = test_outline_flat_frame
+test_outline_flat_frame_SOURCES = tests/test_outline_flat_frame.cc
+test_outline_flat_frame_CPPFLAGS = $(AM_CPPFLAGS)
+test_outline_flat_frame_LDADD = $(EXULTLIBADD)
+
 EXTRA_DIST = 	\
 	README \
 	FAQ \
