@@ -73,6 +73,7 @@ USECODE_OBJECTS :=	\
 	src/npcs/shamino.uc	\
 	src/npcs/skullcrusher_automatons.uc	\
 	src/npcs/spinebreaker_automatons.uc	\
+	src/npcs/standarr.uc	\
 	src/npcs/thoxa.uc	\
 	src/npcs/topo.uc	\
 	src/spells/spells.uc	\
