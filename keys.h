@@ -98,8 +98,7 @@ void Drop_stale_held_keys(Map& held, const typename Map::key_type& keep, IsDown 
 class KeyBinder {
 private:
 	KeyMap bindings;
-	// Diagonal walking when two cardinal walk keys are held (config/gameplay/diagonal_arrow_keys).
-	bool                                       diagonal_keys = false;
+	// Diagonal walking when two cardinal walk keys are held.
 	struct HeldWalkKey {
 		ActionType   act;
 		SDL_Scancode scancode;
