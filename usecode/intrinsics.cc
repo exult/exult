@@ -74,6 +74,7 @@
 #include "useval.h"
 #include "virstone.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -1790,14 +1791,27 @@ USECODE_INTRINSIC(get_weapon) {
 }
 
 USECODE_INTRINSIC(display_area) {
-	// display_area(tilepos) - used for crystal balls.
+	// display_area(tilepos[, flags[, size]]) - used for crystal balls.
+	// flags: 1 = no crystal ball overlay, 2 = don't wait for a click (the view stays until UI_set_camera),
+	// 4 = use the full game area (size = [w, h] in tiles). Without flags it works as it always has.
 	const int size = parms[0].get_array_size();
 	if (size >= 3) {
-		const int tx = parms[0].get_elem(0).get_int_value();
-		const int ty = parms[0].get_elem(1).get_int_value();
+		const int flags = parms.size() > 1 ? parms[1].get_int_value() : 0;
+		const int tx    = parms[0].get_elem(0).get_int_value();
+		const int ty    = parms[0].get_elem(1).get_int_value();
 		// int unknown = parms[0].get_elem(2).get_int_value();
 		//  Figure in tiles.
 		const int newmap = size == 3 ? -1 : parms[0].get_elem(3).get_int_value();
+		gwin->end_area_view();    // A view left up by an earlier call ends first (no-op if none).
+		if (flags & 2) {
+			// Leave the view up and return. UI_set_camera puts the avatar's map and position back.
+			if (newmap != -1) {
+				gwin->begin_area_view(newmap);
+			}
+			gwin->center_view(Tile_coord(tx, ty, parms[0].get_elem(2).get_int_value()));
+			gwin->paint();
+			return no_ret;
+		}
 		const int oldmap = gwin->get_map()->get_num();
 		const int tw     = gwin->get_game_width() / c_tilesize;
 		const int th     = gwin->get_game_height() / c_tilesize;
@@ -1832,13 +1846,32 @@ USECODE_INTRINSIC(display_area) {
 		if (h > 200) {
 			y = sizey;
 		}
+		int vw = 320;    // Size of the area painted.
+		int vh = 200;
+		int vx = tx - tw / 2;    // Tile at the area's left and top.
+		int vy = ty - th / 2;
+		if (flags & 4) {
+			// Full game area, or [w, h] tiles of it, centred.
+			vw = w;
+			vh = h;
+			if (parms.size() > 2 && parms[2].get_array_size() >= 2) {
+				vw = std::clamp<int>(parms[2].get_elem(0).get_int_value() * c_tilesize, c_tilesize, w);
+				vh = std::clamp<int>(parms[2].get_elem(1).get_int_value() * c_tilesize, c_tilesize, h);
+			}
+			x  = (w - vw) / 2;
+			y  = (h - vh) / 2;
+			vx = tx - vw / c_tilesize / 2;
+			vy = ty - vh / c_tilesize / 2;
+		}
 		const int save_dungeon = gwin->is_in_dungeon();
 		// Paint game area.
 		gwin->set_in_dungeon(0);    // Disable dungeon.
-		gwin->paint_map_at_tile(x, y, 320, 200, tx - tw / 2, ty - th / 2, 4);
+		gwin->paint_map_at_tile(x, y, vw, vh, vx, vy, 4);
 		// Paint sprite #10
 		//   over it, transparently.
-		sman->paint_shape(topx + sprite->get_xleft(), topy + sprite->get_yabove(), sprite, true);
+		if (!(flags & 1)) {
+			sman->paint_shape(topx + sprite->get_xleft(), topy + sprite->get_yabove(), sprite, true);
+		}
 		gwin->set_in_dungeon(save_dungeon);
 		gwin->show();
 		// Wait for click.
@@ -3273,6 +3306,7 @@ USECODE_INTRINSIC(get_party_list2) {
 USECODE_INTRINSIC(set_camera) {
 	// Set_camera(actor)
 	gumpman->close_all_gumps();
+	gwin->end_area_view();    // Ends a UI_display_area view that was left up.
 	Actor* actor = as_actor(get_item(parms[0]));
 	if (actor) {
 		gwin->set_camera_actor(actor);

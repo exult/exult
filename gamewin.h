@@ -128,6 +128,7 @@ class Game_window {
 	short         theft_cx, theft_cy;    // Chunk where warnings occurred.
 	// Gameplay objects:
 	Barge_object* moving_barge;    // ->cart/ship that's moving, or 0.
+	bool          area_view_other_map = false;    // UI_display_area left another map on screen.
 	// Track barge landing to keep party and barge moving in sync.
 	Barge_object* landing_barge = nullptr;
 	// Don't recenter barge during lift off and landing.
@@ -591,6 +592,12 @@ public:
 	bool      is_background_track(int num) const;    // ripped out of Background_noise
 	Game_map* get_map(int num);                      // Read in additional map.
 	void      set_map(int num);                      // Make map #num the current map.
+	// UI_display_area with flag 2 can leave another map on screen. These track and end it.
+	void begin_area_view(int num);    // Show map #num (the avatar's map is remembered by the avatar).
+	void end_area_view();             // Back to the avatar's map and position. No-op if no view is up.
+	bool can_save() const {           // A save is refused while another map is shown.
+		return !area_view_other_map;
+	}
 	/*
 	 *  ExultStudio support:
 	 */

@@ -657,6 +657,30 @@ void Game_window::set_map(int num) {
 }
 
 /*
+ *  Show map #num for a UI_display_area view that stays up (flag 2).
+ */
+void Game_window::begin_area_view(int num) {
+	if (num != map->get_num()) {
+		set_map(num);
+		area_view_other_map = true;
+	}
+}
+
+/*
+ *  End a view left by UI_display_area: go back to the avatar's map and position.
+ */
+void Game_window::end_area_view() {
+	if (!area_view_other_map) {
+		return;
+	}
+	area_view_other_map = false;
+	if (main_actor && main_actor->get_map()) {
+		set_map(main_actor->get_map()->get_num());
+		center_view(main_actor->get_tile());
+	}
+}
+
+/*
  *  Get map patch list.
  */
 Map_patch_collection& Game_window::get_map_patches() {
@@ -1422,6 +1446,12 @@ bool Game_window::init_gamedat(bool create) {
  */
 
 void Game_window::write(bool nopaint) {
+	if (area_view_other_map) {
+		if (!nopaint) {
+			throw file_write_exception("Cannot save while UI_display_area shows another map");
+		}
+		end_area_view();    // Emergency save: write the avatar's own map.
+	}
 	// Lets just show a nice message on screen first
 
 	const int width       = get_width();
@@ -1467,6 +1497,7 @@ void Game_window::read() {
 		tqueue->add(Game::get_ticks() + 5000, background_noise);
 	}
 
+	area_view_other_map = false;    // A loaded game has no view up.
 	read_gwin();    // Read our data.
 	// DON'T do anything that might paint()
 	// before calling read_npcs!!

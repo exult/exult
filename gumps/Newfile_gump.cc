@@ -337,6 +337,10 @@ void Newfile_gump::save() {
 		}
 	}
 
+	if (!gwin->can_save()) {
+		cout << "Cannot save while another map is shown." << endl;
+		return;
+	}
 	// Write to gamedat
 	gwin->write();
 
