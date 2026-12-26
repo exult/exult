@@ -82,13 +82,30 @@ inline bool Resolve_walk_dirs(unsigned held, int& dx, int& dy) {
 	return dx != 0 || dy != 0;
 }
 
+// Drops held keys other than 'keep' that are no longer down, e.g. when a key release was never delivered.
+template <typename Map, typename IsDown>
+void Drop_stale_held_keys(Map& held, const typename Map::key_type& keep, IsDown is_down) {
+	for (auto it = held.begin(); it != held.end();) {
+		if (it->first != keep && !is_down(it->second.scancode)) {
+			it = held.erase(it);
+		} else {
+			++it;
+		}
+	}
+}
+// End of the part that is unit tested without SDL.
+
 class KeyBinder {
 private:
 	KeyMap bindings;
 	// Diagonal walking when two cardinal walk keys are held (config/gameplay/diagonal_arrow_keys).
-	bool                                      diagonal_keys = false;
-	mutable std::map<SDL_Keycode, ActionType> held_walk_keys;    // Held walk keys and their actions.
-	bool                                      HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const;
+	bool                                       diagonal_keys = false;
+	struct HeldWalkKey {
+		ActionType   act;
+		SDL_Scancode scancode;
+	};
+	mutable std::map<SDL_Keycode, HeldWalkKey> held_walk_keys;    // Held walk keys and their actions.
+	bool                                       HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const;
 
 	std::vector<std::string> keyhelp;
 	std::vector<std::string> cheathelp;
