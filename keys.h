@@ -67,10 +67,28 @@ struct ltExultKey {
 };
 
 using KeyMap = std::map<ExultKey, ActionType, ltExultKey>;
+// Bits for the four cardinal walk directions that can be held at once.
+enum WalkDirBit : unsigned {
+	WALKDIR_NORTH = 1,
+	WALKDIR_EAST  = 2,
+	WALKDIR_SOUTH = 4,
+	WALKDIR_WEST  = 8
+};
+// Direction to walk for a set of held cardinal directions, as dx, dy in -1..1.
+// Opposite directions cancel out. Returns false if there is nothing to walk to.
+inline bool Resolve_walk_dirs(unsigned held, int& dx, int& dy) {
+	dx = ((held & WALKDIR_EAST) ? 1 : 0) - ((held & WALKDIR_WEST) ? 1 : 0);
+	dy = ((held & WALKDIR_SOUTH) ? 1 : 0) - ((held & WALKDIR_NORTH) ? 1 : 0);
+	return dx != 0 || dy != 0;
+}
 
 class KeyBinder {
 private:
 	KeyMap bindings;
+	// Diagonal walking when two cardinal walk keys are held (config/gameplay/diagonal_arrow_keys).
+	bool                                      diagonal_keys = false;
+	mutable std::map<SDL_Keycode, ActionType> held_walk_keys;    // Held walk keys and their actions.
+	bool                                      HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const;
 
 	std::vector<std::string> keyhelp;
 	std::vector<std::string> cheathelp;
