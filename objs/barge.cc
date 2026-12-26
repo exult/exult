@@ -417,7 +417,17 @@ void Barge_object::travel_to_tile(
 		const int        dx   = Tile_coord::delta(cur.tx, dest.tx);
 		const int        ndir = Get_direction4(-dy, dx);
 		if (!ice_raft) {    // Ice-raft doesn't rotate.
+			// Turning around the center moves our hot spot, so the path has to
+			// be moved by the same amount.  Otherwise, we'd jump sideways on
+			// the next step.
+			const Tile_coord old_center = center;
 			face_direction(ndir);
+			const Tile_coord turned = get_tile();
+			const int        shiftx = Tile_coord::delta(cur.tx, turned.tx) - Tile_coord::delta(old_center.tx, center.tx);
+			const int        shifty = Tile_coord::delta(cur.ty, turned.ty) - Tile_coord::delta(old_center.ty, center.ty);
+			const Tile_coord turned_dest(
+					(dest.tx + shiftx + c_num_tiles) % c_num_tiles, (dest.ty + shifty + c_num_tiles) % c_num_tiles, dest.tz);
+			path->NewPath(turned, turned_dest, nullptr);
 		}
 		if (!in_queue()) {    // Not already in queue?
 			gwin->get_tqueue()->add(Game::get_ticks(), this);
