@@ -387,12 +387,15 @@ static unsigned Cardinal_walk_bit(const Action* action) {
 	}
 	return 0;
 }
+
 // Handles the four cardinal walk actions so that holding two of them walks diagonally.
 // Returns false if the event is not for a walk key, so that it gets the normal handling.
 bool KeyBinder::HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const {
 	// A release can be swallowed (dragging, a gump with keyboard focus, lost window focus), so forget keys that are up.
 	const bool* state = SDL_GetKeyboardState(nullptr);
-	Drop_stale_held_keys(held_walk_keys, ev.key.key, [state](SDL_Scancode sc) { return state[sc]; });
+	Drop_stale_held_keys(held_walk_keys, ev.key.key, [state](SDL_Scancode sc) {
+		return state[sc];
+	});
 	if (ev.type == SDL_EVENT_KEY_DOWN) {
 		if (Cardinal_walk_bit(act->action) == 0) {
 			return false;
@@ -425,12 +428,14 @@ bool KeyBinder::HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const
 	}
 	static const char* const names[3][3] = {
 			{"WALK_NORTH_WEST", "WALK_NORTH", "WALK_NORTH_EAST"},
-			{"WALK_WEST", nullptr, "WALK_EAST"},
-			{"WALK_SOUTH_WEST", "WALK_SOUTH", "WALK_SOUTH_EAST"}};
+			{      "WALK_WEST",      nullptr,       "WALK_EAST"},
+			{"WALK_SOUTH_WEST", "WALK_SOUTH", "WALK_SOUTH_EAST"}
+    };
 	ActionType walk = *act;
 	walk.action     = actions.find(names[dy + 1][dx + 1])->second;
 	return DoAction(walk, true);
 }
+
 bool KeyBinder::HandleEvent(const SDL_Event& ev) const {
 	auto sdlkey_index = TranslateEvent(ev);
 	if (ev.type == SDL_EVENT_KEY_UP || sdlkey_index != bindings.end()) {
