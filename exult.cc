@@ -1442,12 +1442,13 @@ static void Handle_events() {
 			gwin->get_gump_man()->update_gumps();
 		}
 
+		const bool actor_repaint = gwin->update_actor_movement();
 		if (lerp) {
 			// Always repaint,
 			Actor*        act   = gwin->get_camera_actor();
 			Barge_object* barge = gwin->get_moving_barge();
 
-			const bool slow_walk = !barge && act && act->get_frame_time() * 2 >= 3 * gwin->get_std_delay();
+			const bool slow_walk = gwin->is_camera_actor_walking_slowly();
 
 			// Force a reset if position changed
 			if (last_x != gwin->get_scrolltx() || last_y != gwin->get_scrollty()) {
@@ -1501,7 +1502,12 @@ static void Handle_events() {
 				didlerp = true;
 			}
 		}
-		if (!lerp || !didlerp) {       // No lerping
+		if (!lerp || !didlerp) {    // No camera lerping
+			if (actor_repaint) {
+				// Interpolation only redraws the current view. paint() also
+				// loads map data; keep that work on the existing movement paths.
+				gwin->set_all_dirty();
+			}
 			if (gwin->is_dirty()) {    // Note the ending else in the above #if!
 				gwin->paint_dirty();
 			}
