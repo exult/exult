@@ -106,13 +106,4 @@ public:
 	bool need_extended_shapes() const;
 };
 
-/*
- *  Does a terrain object's tile leave its chunk's template when the object is removed from the chunk?
- *  Deleting it always does.  Taking it out to drag it ('kept') does only when map-editing, since the
- *  drop (move) has no old chunk to clean up.  Elsewhere the tile stays, as before.
- */
-inline bool Terrain_tile_leaves_template(bool kept, bool map_editor) {
-	return !kept || map_editor;
-}
-
 #endif
