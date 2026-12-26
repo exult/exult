@@ -200,6 +200,7 @@ public:
 	void dec_skip_lift() const;
 	void set_skip_lift(int skip) const;
 
+	bool terrain_object_locked(Game_object* obj) const;
 	void append_selected(Game_object* obj);
 	void toggle_selected(Game_object* obj);
 	void clear_selected();
