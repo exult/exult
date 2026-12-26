@@ -909,6 +909,7 @@ public:
 	// Start moving actor.
 	void start_actor_alt(int winx, int winy, int speed);
 	void start_actor(int winx, int winy, int speed = 125);
+	void start_actor_step(int dx, int dy, int speed);
 	void start_actor_along_path(int winx, int winy, int speed = 125);
 	void stop_actor();    // Stop main actor.
 
