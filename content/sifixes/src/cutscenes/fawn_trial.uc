@@ -79,6 +79,29 @@ void FawnTrialBarks 0x939 (var quality) {
 	}
 }
 
+/*  The original trial sets every party member to WAIT when a trial session
+ *  starts (function 0x7F8). Function 0x93A, the trial's script for each step,
+ *  returns them to following the Avatar only at the end of the first day.
+ *  The verdict day ends in step 105 ("This trial is now dismissed!") without
+ *  doing so, whichever way the Oracle ruled, so the party is left standing in
+ *  the court room. Run the original, then, once step 105 is done, make every
+ *  party member except the Avatar follow the Avatar again. The trial's outcome
+ *  is not touched.
+ *
+ *  2026-12-25 Reported as Conquests issue #15 by KnightCaptainU7
+ */
+void FawnTrialStep 0x93A (var quality) {
+	FawnTrialStep.original(quality);
+	if (quality == 105) {
+		var member;
+		var party = UI_get_party_list();
+		for (member in party) {
+			if (member != AVATAR->get_npc_object()) {
+				member->set_schedule_type(FOLLOW_AVATAR);
+			}
+		}
+	}
+}
 void Bolt shape#(0x2d3) () {
 	if (event == DOUBLECLICK) {
 		var ii = 0;
