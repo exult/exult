@@ -32,7 +32,6 @@
 #include "animate.h"
 #include "cheat.h"
 #include "chunks.h"
-#include "chunkter.h"
 #include "databuf.h"
 #include "dir.h"
 #include "effects.h"
@@ -1052,6 +1051,9 @@ void Game_object::update_from_studio(unsigned char* data, int datalen) {
 		cout << "Obj from ExultStudio is not being edited" << endl;
 		return;
 	}
+	if (cheat.terrain_object_locked(obj)) {
+		return;    // It's in the chunk's template.
+	}
 	// Keeps NPC alive until end of function
 	// Game_object_shared keep = std::move(editing); // He may have chosen
 	// 'Apply', so still editing.
@@ -1668,9 +1670,9 @@ void Terrain_game_object::move(int newtx, int newty, int newlift, int newmap) {
 
 void Terrain_game_object::remove_this(Game_object_shared* keep    // Non-null to not delete.
 ) {
-	// When map-editing, an object that is only taken out (the start of a drag) also leaves its tile,
-	// because the drop's move() has no old chunk to clean up then.
-	if (chunk && Terrain_tile_leaves_template(keep != nullptr, cheat.in_map_editor()) && !chunk->get_map()->is_caching_out()) {
+	// When map-editing, an object that is only taken out (to be moved or cut) also leaves its tile,
+	// because the later move() has no old chunk to clean up then.
+	if (chunk && (!keep || cheat.in_map_editor()) && !chunk->get_map()->is_caching_out()) {
 		// This code removes the terrain object if the object was deleted.
 		// This should NOT be run if the map is being cached out!
 		chunk->get_map()->set_map_modified();

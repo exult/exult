@@ -526,6 +526,8 @@
 0x771: Terrain-Editing Done
 0x772: Terrain-Editing Enabled
 0x773: Map #
+# cheat.cc
+0x774: Terrain objects can only be changed in Edit terrain mode
 
 #keys.cc - Action description strings
 #VOLUME_MIXER
