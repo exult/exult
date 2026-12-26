@@ -67,6 +67,7 @@ struct ltExultKey {
 };
 
 using KeyMap = std::map<ExultKey, ActionType, ltExultKey>;
+
 // Bits for the four cardinal walk directions that can be held at once.
 enum WalkDirBit : unsigned {
 	WALKDIR_NORTH = 1,
@@ -74,6 +75,7 @@ enum WalkDirBit : unsigned {
 	WALKDIR_SOUTH = 4,
 	WALKDIR_WEST  = 8
 };
+
 // Direction to walk for a set of held cardinal directions, as dx, dy in -1..1.
 // Opposite directions cancel out. Returns false if there is nothing to walk to.
 inline bool Resolve_walk_dirs(unsigned held, int& dx, int& dy) {
@@ -93,16 +95,19 @@ void Drop_stale_held_keys(Map& held, const typename Map::key_type& keep, IsDown 
 		}
 	}
 }
+
 // End of the part that is unit tested without SDL.
 
 class KeyBinder {
 private:
 	KeyMap bindings;
+
 	// Diagonal walking when two cardinal walk keys are held.
 	struct HeldWalkKey {
 		ActionType   act;
 		SDL_Scancode scancode;
 	};
+
 	mutable std::map<SDL_Keycode, HeldWalkKey> held_walk_keys;    // Held walk keys and their actions.
 	bool                                       HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const;
 
