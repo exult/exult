@@ -182,6 +182,11 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
+version 0.15.21 - 2026-12-25
+	- Delin can now be asked about the coins Jendon sent the Avatar to him
+	  about. Jendon's "strange coins" topic sets flag 410 and says "ask Delin",
+	  but Delin never read it; the original "Filari" topic is now offered once
+	  that flag is set (Conquests issue #11, reported by KnightCaptainU7).
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)

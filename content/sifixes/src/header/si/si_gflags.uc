@@ -178,6 +178,8 @@ enum Free_Iolo_subplot {
 };
 
 enum Fawn_townplot {
+	// Set when Delin takes offence at being asked about the Magister:
+	DELIN_ANGRY = 0x14D,
 	ASKED_JENDON_DAEMON_ARTIFACTS = 0x156,
 	ASK_DELIN_ABOUT_BATLIN = 0x158,
 	ORACLE_SET_TO_INNOCENT = 0x16E,
@@ -190,6 +192,8 @@ enum Fawn_townplot {
 	DUPRE_ACCUSED = 0x173,
 	IOLO_ACCUSED = 0x174,
 	SHAMINO_ACCUSED = 0x175,
+	// Set by Jendon's "strange coins" topic, which sends the Avatar to Delin:
+	JENDON_SENT_AVATAR_TO_DELIN = 0x19A,
 	KNOW_YELINDAS_DIAMOND_NECKLACE = 0x1B1,
 	RETURNED_COMB_OF_BEAUTY = 0x212
 };
