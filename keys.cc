@@ -33,7 +33,6 @@
 #	pragma GCC diagnostic pop
 #endif    // __GNUC__
 
-#include "Configuration.h"
 #include "Scroll_gump.h"
 #include "U7file.h"
 #include "actors.h"
@@ -267,9 +266,6 @@ static ParseActionMap actions;
 
 KeyBinder::KeyBinder() {
 	FillParseMaps();
-	if (config != nullptr) {
-		config->value("config/gameplay/diagonal_arrow_keys", diagonal_keys, false);
-	}
 }
 
 void KeyBinder::AddKeyBinding(SDL_Keycode key, SDL_Keymod mod, const Action* action, int nparams, const int* params) {
@@ -437,7 +433,7 @@ bool KeyBinder::HandleWalkKeys(const SDL_Event& ev, const ActionType* act) const
 }
 bool KeyBinder::HandleEvent(const SDL_Event& ev) const {
 	auto sdlkey_index = TranslateEvent(ev);
-	if (diagonal_keys && (ev.type == SDL_EVENT_KEY_UP || sdlkey_index != bindings.end())) {
+	if (ev.type == SDL_EVENT_KEY_UP || sdlkey_index != bindings.end()) {
 		// A release looks the key up by itself, so it needs a binding only for a press.
 		if (HandleWalkKeys(ev, sdlkey_index != bindings.end() ? &sdlkey_index->second : nullptr)) {
 			return true;
