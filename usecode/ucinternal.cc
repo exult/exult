@@ -1704,6 +1704,9 @@ int Usecode_internal::get_user_choice_num() {
 		const bool result = Get_click(x, y, Mouse::hand, &chr, false, conv, true);
 		if (!result) {    // ESC pressed, select 'bye' if poss.
 			choice_num = conv->locate_answer("bye");
+			if (choice_num == -1) {    // Or its translation.
+				choice_num = conv->locate_answer(get_text_msg(0xB28 - msg_file_start));
+			}
 		} else if (chr) {       // key pressed
 			choice_num = -1;    // invalid key
 			if (std::isalnum(static_cast<unsigned char>(chr))) {

@@ -140,6 +140,8 @@ struct Strings : public StringsBase {
 	static inline const String<0x93B>       Press;
 	static inline const stringString<0x93C> toexitnow;
 
+	static inline const String<0xB29> Schedules;
+
 	static inline const struct : public String<0x940, 35> {
 		const char* operator[](unsigned offset) const override {
 			// Special handling for returning the name of scripted schedules
