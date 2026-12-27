@@ -956,6 +956,9 @@ void Cheat::delete_selected() {
 	while (!selected.empty()) {
 		const Game_object_shared obj = selected.back();
 		selected.pop_back();
+		if (terrain_object_locked(obj.get())) {
+			continue;
+		}
 		if (obj->get_owner()) {
 			gwin->add_dirty(obj.get());
 		} else {    // In a gump?
@@ -968,10 +971,10 @@ void Cheat::delete_selected() {
 
 /*
  *  Terrain objects are stored in their chunk's template, which other chunks may share, and a chunk
- *  can't record that one of them was moved.  So when map-editing, they can only be moved or changed
- *  while editing terrain.
+ *  can't record that one of them was moved.  So when map-editing, they can only be moved, changed,
+ *  deleted or cut while editing terrain.
  *
- *  Output: true (after a message) if 'obj' may not be moved or changed.
+ *  Output: true (after a message) if 'obj' may not be moved, changed, deleted or cut.
  */
 bool Cheat::terrain_object_locked(Game_object* obj) const {
 	if (!map_editor || !obj->as_terrain() || gwin->skip_lift == 0) {    // 0 means 'terrain-editing'.
@@ -1131,7 +1134,10 @@ void Cheat::cut(bool copy) {
 		Game_object_shared newobj;
 		Game_object_shared keep;
 		Game_object*       obj = it.get();
-		const Tile_coord   t   = obj->get_outermost()->get_tile();
+		if (!copy && terrain_object_locked(obj)) {
+			continue;    // Cut would leave the tile in the template.
+		}
+		const Tile_coord t = obj->get_outermost()->get_tile();
 		if (copy) {
 			// Check if this is an egg and clone it properly
 			Egg_object* egg = obj->as_egg();
