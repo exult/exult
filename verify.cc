@@ -72,6 +72,9 @@ int verify_files(BaseGameInfo* game) {
                 return schwarzepforte_files;
             case Game_Language::SPANISH:
                 return puertanegra_files;
+            case Game_Language::PORTUGUESE:
+                // There is no original Portuguese release
+                break;
             }
             break;
         case SERPENT_ISLE:
@@ -86,6 +89,7 @@ int verify_files(BaseGameInfo* game) {
                 return blackgate_files;
             case Game_Language::FRENCH:
             case Game_Language::GERMAN:
+            case Game_Language::PORTUGUESE:
                 // These do not exist
                 break;
             case Game_Language::SPANISH:
