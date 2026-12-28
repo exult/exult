@@ -953,18 +953,25 @@ void Cheat::delete_selected() {
 	if (selected.empty()) {
 		return;
 	}
+	const std::vector<Game_object_shared> refused_sel = selected;    // To keep if every object is refused.
+	bool                                  any_deleted = false;
 	while (!selected.empty()) {
 		const Game_object_shared obj = selected.back();
 		selected.pop_back();
 		if (terrain_object_locked(obj.get())) {
 			continue;
 		}
+		any_deleted = true;
 		if (obj->get_owner()) {
 			gwin->add_dirty(obj.get());
 		} else {    // In a gump?
 			gwin->set_all_dirty();
 		}
 		obj->remove_this();
+	}
+	if (!any_deleted) {    // Everything refused:  keep the selection, as a refused move does.
+		selected = refused_sel;
+		return;
 	}
 	send_select_status();
 }
@@ -1124,7 +1131,8 @@ void Cheat::cut(bool copy) {
 	}
 	const bool clip_was_empty = clipboard.empty();
 	// Clear out old clipboard.
-	clipboard.resize(0);
+	std::vector<Game_object_shared> old_clipboard = std::move(clipboard);
+	clipboard.clear();
 	clipboard.reserve(selected.size());
 	if (!copy) {    // Removing?  Force repaint.
 		gwin->set_all_dirty();
@@ -1155,6 +1163,10 @@ void Cheat::cut(bool copy) {
 		// Set pos. & add to list.
 		newobj->set_shape_pos(t.tx % c_tiles_per_chunk, t.ty % c_tiles_per_chunk);
 		clipboard.push_back(newobj);
+	}
+	if (!copy && clipboard.empty()) {    // Everything refused:  keep clipboard and selection.
+		clipboard = std::move(old_clipboard);
+		return;
 	}
 	// Sort.
 	std::sort(selected.begin(), selected.end(), Clip_compare());
