@@ -168,6 +168,8 @@ protected:
 	bool        has_show_display_string;
 	bool        force_digital_music;
 	bool        has_force_digital_music;
+	std::string mod_version;         // Dotted version of the mod; empty if not set.
+	std::string min_save_version;    // Oldest mod version whose saves still load; empty if not set.
 
 public:
 	ModInfo(Exult_Game game, Game_Language lang, const std::string& name, const std::string& mod, const std::string& path, bool exp,
@@ -231,6 +233,14 @@ public:
 
 	bool has_force_digital_music_set() const {
 		return has_force_digital_music;
+	}
+
+	const std::string& get_mod_version() const {
+		return mod_version;
+	}
+
+	const std::string& get_min_save_version() const {
+		return min_save_version;
 	}
 };
 

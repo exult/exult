@@ -114,6 +114,10 @@ ModInfo::ModInfo(
 	string modversion;
 	modconfig.value(config_path, modversion, "");
 	compatible = is_mod_compatible(modversion);
+	config_path = "mod_info/mod_version";
+	modconfig.value(config_path, mod_version, "");
+	config_path = "mod_info/min_save_version";
+	modconfig.value(config_path, min_save_version, "");
 
 	const string tagstr(to_uppercase(static_cast<const string>(mod_title)));
 	const string system_path_tag(path_prefix + "_" + tagstr);
