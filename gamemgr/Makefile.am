@@ -9,7 +9,8 @@ noinst_LTLIBRARIES = libgamemgr.la
 
 libgamemgr_la_SOURCES =	\
 	modmgr.cc	\
-	modmgr.h
+	modmgr.h	\
+	modversion.h
 
 if BUILD_EXULT
 libgamemgr_la_SOURCES +=	\
