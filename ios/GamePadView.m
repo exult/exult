@@ -204,6 +204,11 @@ const double gVJoyRadius = 80.0;    // max-radius of vjoy
 	}
 }
 
+// System gestures cancel touches without an 'ended'; without this the stick stays deflected.
+- (void)touchesCancelled:(NSSet*)touches withEvent:(UIEvent*)event {
+	[self touchesEnded:touches withEvent:event];
+}
+
 - (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent*)event {
 	CGPoint ptCenter = CENTER_OF_RECT(self.bounds);
 	return DISTANCE_BETWEEN(point, ptCenter) < self.bounds.size.width / 2;
@@ -274,6 +279,11 @@ const double gVJoyRadius = 80.0;    // max-radius of vjoy
 - (void)touchesEnded:(NSSet*)touches withEvent:(UIEvent*)event {
 	self.pressed = NO;
 	// [[self superview] touchesEnded:touches withEvent:event];
+}
+
+// A cancelled touch must release the key, or it stays held.
+- (void)touchesCancelled:(NSSet*)touches withEvent:(UIEvent*)event {
+	self.pressed = NO;
 }
 
 - (void)touchesMoved:(NSSet*)touches withEvent:(UIEvent*)event {
