@@ -556,6 +556,7 @@ void Conversation::show_npc_message(const char* msg) {
 	}
 	string translated(msg);
 	translate_usecode_text(translated);
+	Collapse_linebreak_indent(translated);
 	msg = translated.c_str();
 	// Wait for any sprite effects to finish before showing text.
 	Effects_manager* eman = gwin->get_effects();
