@@ -1263,7 +1263,7 @@ Finds the first object matching the search criteria.
 > **IMPORTANT NOTES**
 >
 > When 'cont' is a position, the search is made in a 1-tile-wide region centered on the given position.
->
+> 
 > Also, if the search is **not** being done in a container or NPC, 'shape' can be `SHAPE_ANY = -359` to match any shape.
 
 #### Return
@@ -3649,9 +3649,9 @@ Checks to see if the given NPC is wearing a piece of equipment on a specified lo
 > **BG SPECIFIC**
 >
 > In BG, the 'spot' parameter is limited to the 0-12 range. It can take any of the following values:
->
->
->
+> 
+> 
+> 
 > | Parameter / value | Description |
 > | --- | --- |
 > | BG_BACKPACK     =  0 | Containers worn on the back, such as backpacks |
@@ -3677,15 +3677,15 @@ Checks to see if the given NPC is wearing a piece of equipment on a specified lo
 > | BG_BOTH_HANDS   = 20 | Special slot for item wielded with both hands |
 > | BG_LRGLOVES     = 21 | Special slot for item wielded with both ring slots |
 > | BG_AMULET       = 22 | Exult-only. Items worn on the neck such as a collar |
->
->
+> 
+> 
 
 > **SI SPECIFIC**
 >
 > In SI, the 'spot' parameter is limited to the 0-17 range. It can take any of the following values:
->
->
->
+> 
+> 
+> 
 > | Parameter / value | Description |
 > | --- | --- |
 > | SI_OFF_HAND     =  0 | Items wielded in the off-hand |
@@ -3710,8 +3710,8 @@ Checks to see if the given NPC is wearing a piece of equipment on a specified lo
 > | SI_TRIPLE_BOLTS = 18 | Exult-only. Special slot used by triple crossbow bolts |
 > | SI_BOTH_HANDS   = 20 | Special slot for item wielded with both hands |
 > | SI_LRGLOVES     = 21 | Exult-only. Special slot for item wielded with both ring slots |
->
->
+> 
+> 
 
 #### Return
 
@@ -4849,18 +4849,15 @@ UI_display_area(int pos[], int flags)
 UI_display_area(int pos[], int flags, int size[2])
 ```
 
+
 Displays the specified location on-screen. By default it overlays sprite shape 10 (the crystal ball) over a 320x200 area, waits for a click, then restores the view. Called with only `pos`, or with `flags` of 0, it behaves exactly as it always has.
-
 #### Parameters
-
 | Parameter / value | Description |
 | --- | --- |
 | `pos` | The location about which the screen is to be centered. Can be a 3-element (x, y, z) location or a 4-element (x, y, z, map) location. If map is omitted or is -1, the current map is used. |
 | `flags` | Optional bit mask. `1`: do not draw the crystal ball overlay. `2`: do not wait for a click; return at once and leave the view up. `4`: use the full game area instead of 320x200. |
 | `size` | Optional `[w, h]` in tiles, only used with flag `4`. Missing means the whole game area. The area is centered on the screen and limited to the game area. |
-
 #### Notes
-
 - With flag `2` the view stays on screen. The overlay is not drawn, because the game repaints the screen normally. Flags `1` and `4` have no effect with flag `2`.
 - A view left up by flag `2` ends when usecode calls `UI_set_camera`, which puts the avatar's map and position back. A later `UI_display_area` call also ends it first, and so does loading a game.
 - While a flag `2` view of a different map is up, saving is refused (the Save dialog and Quick-save report that it cannot save). An emergency save after a crash ends the view first and saves the avatar's own map. A flag `2` view of the avatar's own map does not block saving.
