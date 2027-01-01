@@ -469,17 +469,30 @@ int LowLevelMidiDriver::initThreadedSynth() {
 	quit_thread = false;
 	thread = std::make_unique<std::thread>(threadMain_Static, std::static_pointer_cast<LowLevelMidiDriver>(shared_from_this()));
 
-	while (peekComMessageType(std::chrono::milliseconds(1)) != LLMD_MSG_NONE) {
+	// The thread either empties the queue (success) or leaves THREAD_INIT_FAILED in it.
+	for (;;) {
+		const sint32 type = peekComMessageType(std::chrono::milliseconds(1));
+		if (type == LLMD_MSG_NONE || type == LLMD_MSG_THREAD_INIT_FAILED) {
+			break;
+		}
 		yield();
 	}
 
-	int  code = 0;
-	auto lock = LockMutex();
-	while (!messages.empty()) {
-		if (messages.front().type == LLMD_MSG_THREAD_INIT_FAILED) {
-			code = messages.front().data.init_failed.code;
+	int code = 0;
+	{
+		auto lock = LockMutex();
+		while (!messages.empty()) {
+			if (messages.front().type == LLMD_MSG_THREAD_INIT_FAILED) {
+				code = messages.front().data.init_failed.code;
+			}
+			messages.pop();
 		}
-		messages.pop();
+	}
+
+	if (code) {
+		// threadMain() returns right after reporting the failure.
+		thread->join();
+		thread.reset();
 	}
 
 	return code;
