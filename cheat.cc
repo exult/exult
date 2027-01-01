@@ -266,6 +266,10 @@ namespace {
 		static auto NPCNumbersDisabled() {
 			return get_text_msg(0x71F - msg_file_start);
 		}
+
+		static auto TerrainObjectLocked() {
+			return get_text_msg(0x774 - msg_file_start);
+		}
 	};
 }    // namespace
 
@@ -949,9 +953,15 @@ void Cheat::delete_selected() {
 	if (selected.empty()) {
 		return;
 	}
+	const std::vector<Game_object_shared> refused_sel = selected;    // To keep if every object is refused.
+	bool                                  any_deleted = false;
 	while (!selected.empty()) {
 		const Game_object_shared obj = selected.back();
 		selected.pop_back();
+		if (terrain_object_locked(obj.get())) {
+			continue;
+		}
+		any_deleted = true;
 		if (obj->get_owner()) {
 			gwin->add_dirty(obj.get());
 		} else {    // In a gump?
@@ -959,7 +969,26 @@ void Cheat::delete_selected() {
 		}
 		obj->remove_this();
 	}
+	if (!any_deleted) {    // Everything refused:  keep the selection, as a refused move does.
+		selected = refused_sel;
+		return;
+	}
 	send_select_status();
+}
+
+/*
+ *  Terrain objects are stored in their chunk's template, which other chunks may share, and a chunk
+ *  can't record that one of them was moved.  So when map-editing, they can only be moved, changed,
+ *  deleted or cut while editing terrain.
+ *
+ *  Output: true (after a message) if 'obj' may not be moved, changed, deleted or cut.
+ */
+bool Cheat::terrain_object_locked(Game_object* obj) const {
+	if (!map_editor || !obj->as_terrain() || gwin->skip_lift == 0) {    // 0 means 'terrain-editing'.
+		return false;
+	}
+	eman->center_text(Strings::TerrainObjectLocked());
+	return true;
 }
 
 /*
@@ -975,7 +1004,10 @@ void Cheat::move_selected_objs(int dx, int dy, int dz) {
 	int                                highz = -1000;    // Get min/max lift.
 	// Remove & store old locations.
 	for (auto& it : selected) {
-		Game_object* obj   = it.get();
+		Game_object* obj = it.get();
+		if (terrain_object_locked(obj)) {
+			continue;
+		}
 		Game_object* owner = obj->get_outermost();
 		// Get location.  Use owner if inside.
 		const Tile_coord tile = owner->get_tile();
@@ -1002,6 +1034,9 @@ void Cheat::move_selected_objs(int dx, int dy, int dz) {
 	}
 	// Add back in new locations.
 	for (auto& it : selected) {
+		if (!tiles.count(it.get())) {
+			continue;    // Locked terrain object.
+		}
 		const Tile_coord tile  = tiles[it.get()];
 		const int        newtx = (tile.tx + dx + c_num_tiles) % c_num_tiles;
 		const int        newty = (tile.ty + dy + c_num_tiles) % c_num_tiles;
@@ -1096,7 +1131,8 @@ void Cheat::cut(bool copy) {
 	}
 	const bool clip_was_empty = clipboard.empty();
 	// Clear out old clipboard.
-	clipboard.resize(0);
+	std::vector<Game_object_shared> old_clipboard = std::move(clipboard);
+	clipboard.clear();
 	clipboard.reserve(selected.size());
 	if (!copy) {    // Removing?  Force repaint.
 		gwin->set_all_dirty();
@@ -1106,7 +1142,10 @@ void Cheat::cut(bool copy) {
 		Game_object_shared newobj;
 		Game_object_shared keep;
 		Game_object*       obj = it.get();
-		const Tile_coord   t   = obj->get_outermost()->get_tile();
+		if (!copy && terrain_object_locked(obj)) {
+			continue;    // Cut would leave the tile in the template.
+		}
+		const Tile_coord t = obj->get_outermost()->get_tile();
 		if (copy) {
 			// Check if this is an egg and clone it properly
 			Egg_object* egg = obj->as_egg();
@@ -1124,6 +1163,10 @@ void Cheat::cut(bool copy) {
 		// Set pos. & add to list.
 		newobj->set_shape_pos(t.tx % c_tiles_per_chunk, t.ty % c_tiles_per_chunk);
 		clipboard.push_back(newobj);
+	}
+	if (!copy && clipboard.empty()) {    // Everything refused:  keep clipboard and selection.
+		clipboard = std::move(old_clipboard);
+		return;
 	}
 	// Sort.
 	std::sort(selected.begin(), selected.end(), Clip_compare());

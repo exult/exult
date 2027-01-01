@@ -1051,6 +1051,9 @@ void Game_object::update_from_studio(unsigned char* data, int datalen) {
 		cout << "Obj from ExultStudio is not being edited" << endl;
 		return;
 	}
+	if (cheat.terrain_object_locked(obj)) {
+		return;    // It's in the chunk's template.
+	}
 	// Keeps NPC alive until end of function
 	// Game_object_shared keep = std::move(editing); // He may have chosen
 	// 'Apply', so still editing.

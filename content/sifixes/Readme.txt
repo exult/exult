@@ -17,7 +17,7 @@ Miscellaneous fixes to Serpent Isle Usecode
 -----------------------
 Author: Marzo Sette Torres Junior
 e-mail: marzojr@taskmail.com.br
-version: 0.15.15
+version: 0.15.19
 
 	This modification fixes a few of the Usecode bugs that plague Ultima VII:
 	Serpent Isle. I have tested it *only* with Silver Seed installed; while it
@@ -119,6 +119,8 @@ version: 0.15.15
 	- Dupre can no longer be resurrected after he sacrifices himself.
 	- The skeleton in Vasculio's magic cell no longer comes back, begging to be
 	  freed, after you have freed (and killed) him.
+	- Wilfred and Sethys can now be resurrected: Thoxa and the Hourglass of Fate
+	  find their bodies too. (Boydon still can't: he falls apart when he dies.)
 	- Iolo, Shamino and Dupre will all refuse to leave the party while you are
 	  on the Spinebreaker Mountains. They will also refuse any blue potions you
 	  offer them while there...
@@ -182,8 +184,20 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
-version 0.15.22 - 2026-12-25
-	- The party follows the Avatar again when the Fawn trial ends. The original
+version 0.15.19 - 2027-01-01
+	- Wilfred and Sethys can now be resurrected. The body search (0x8FB) only
+	  looked for body shapes 400 and 414, but their bodies are shape 402. It now
+	  looks for every SI body shape, and finds every body the party carries.
+	  Boydon is excluded on purpose: his death blows him into parts, and he is
+	  not meant to be raised.
+  - Standarr no longer offers "Pomdirgun" for ever once Pomdirgun is dead. The
+	  original conversation added the answer where every other topic removes it
+	  (Conquests issue #19, reported by KnightCaptainU7).
+  - Delin can now be asked about the coins Jendon sent the Avatar to him
+	  about. Jendon's "strange coins" topic sets flag 410 and says "ask Delin",
+	  but Delin never read it; the original "Filari" topic is now offered once
+	  that flag is set (Conquests issue #11, reported by KnightCaptainU7).
+  - The party follows the Avatar again when the Fawn trial ends. The original
 	  set every party member to wait when the trial began, but freed them only
 	  at the end of the first day, so they stayed where they were after the
 	  verdict (Conquests issue #15, reported by KnightCaptainU7).

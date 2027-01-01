@@ -1214,7 +1214,8 @@ Text_effect::Text_effect(
 		Game_object*  it,      // Item text is on, or null.
 		Game_window*  gwin_    // Back-reference to gwin from Effects_manager
 		)
-		: gwin(gwin_), msg(m), item(weak_from_obj(it)), pos(Figure_text_pos()), num_ticks(0) {
+		: gwin(gwin_), msg(m), item(weak_from_obj(it)), num_ticks(0) {
+	pos = Figure_text_pos();    // After the zero default: it returns pos for an item that is not on the map.
 	init();
 }
 
@@ -1227,7 +1228,8 @@ Text_effect::Text_effect(
 		int t_x, int t_y,     // Abs. tile coords.
 		Game_window* gwin_    // Back-reference to gwin from Effects_manager
 		)
-		: gwin(gwin_), msg(m), tpos(t_x, t_y, 0), pos(Figure_text_pos()), num_ticks(0) {
+		: gwin(gwin_), msg(m), tpos(t_x, t_y, 0), num_ticks(0) {
+	pos = Figure_text_pos();
 	init();
 }
 

@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <string>
 
 class Yesno_button;
+class Yesno_text_button;
 
 /*
  *  A yes/no box.
@@ -43,6 +44,7 @@ protected:
 
 public:
 	friend class Yesno_button;
+	friend class Yesno_text_button;
 	Yesno_gump(const std::string& txt, const char* font = "SMALL_BLACK_FONT");
 
 	bool get_answer() {

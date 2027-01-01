@@ -61,6 +61,7 @@ USECODE_OBJECTS :=	\
 	src/misc/list_field.uc	\
 	src/misc/location_ids.uc	\
 	src/misc/luther_return_shield.uc	\
+	src/misc/nearby_bodies.uc	\
 	src/misc/resurrect.uc	\
 	src/misc/vasculio_prisoner.uc	\
 	src/npcs/baiyanda.uc	\
@@ -83,6 +84,7 @@ USECODE_OBJECTS :=	\
 	src/npcs/shamino.uc	\
 	src/npcs/skullcrusher_automatons.uc	\
 	src/npcs/spinebreaker_automatons.uc	\
+	src/npcs/standarr.uc	\
 	src/npcs/thoxa.uc	\
 	src/npcs/topo.uc	\
 	src/spells/spells.uc	\

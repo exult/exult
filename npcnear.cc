@@ -72,7 +72,9 @@ void Npc_proximity_handler::add(
 	}
 	unsigned long newtime = curtime + (msecs * gwin->get_std_delay() / 100);
 	newtime += additional_ticks * gwin->get_std_delay();
-	gwin->get_tqueue()->add(newtime, this, npc);
+	const uintptr id = next_id++;
+	npcs[id]         = npc->weak_from_this();
+	gwin->get_tqueue()->add(newtime, this, id);
 }
 
 /*
@@ -81,7 +83,14 @@ void Npc_proximity_handler::add(
 
 void Npc_proximity_handler::remove(Npc_actor* npc) {
 	npc->clear_nearby();
-	gwin->get_tqueue()->remove(this, npc);
+	for (auto it = npcs.begin(); it != npcs.end();) {
+		if (it->second.lock().get() == npc) {
+			gwin->get_tqueue()->remove(this, it->first);
+			it = npcs.erase(it);
+		} else {
+			++it;
+		}
+	}
 }
 
 /*
@@ -102,7 +111,16 @@ bool Bg_dont_wake(Game_window* gwin, Actor* npc) {
  */
 
 void Npc_proximity_handler::handle_event(unsigned long curtime, uintptr udata) {
-	auto* npc         = reinterpret_cast<Npc_actor*>(udata);
+	const auto found = npcs.find(udata);
+	if (found == npcs.end()) {
+		return;
+	}
+	const Game_object_shared keep = found->second.lock();    // Keeps the NPC alive here.
+	npcs.erase(found);
+	if (!keep) {    // Freed while queued.
+		return;
+	}
+	auto* npc         = static_cast<Npc_actor*>(keep.get());
 	int   extra_delay = 5;    // For next time.
 							  // See if still on visible screen.
 	const TileRect   tiles = gwin->get_win_tile_rect().enlarge(10);
@@ -153,8 +171,14 @@ void Npc_proximity_handler::get_all(Actor_vector& alist    // They're appended t
 ) {
 	Time_queue_iterator next(gwin->get_tqueue(), this);
 	Time_sensitive*     obj;
-	uintptr             data;    // NPC is the data.
+	uintptr             data;    // Id of the NPC's entry is the data.
 	while (next(obj, data)) {
-		alist.push_back(reinterpret_cast<Npc_actor*>(data));
+		const auto found = npcs.find(data);
+		if (found == npcs.end()) {
+			continue;
+		}
+		if (const Game_object_shared npc = found->second.lock()) {    // Skip freed NPCs.
+			alist.push_back(static_cast<Npc_actor*>(npc.get()));
+		}
 	}
 }
