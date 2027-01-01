@@ -1704,6 +1704,9 @@ int Usecode_internal::get_user_choice_num() {
 		const bool result = Get_click(x, y, Mouse::hand, &chr, false, conv, true);
 		if (!result) {    // ESC pressed, select 'bye' if poss.
 			choice_num = conv->locate_answer("bye");
+			if (choice_num == -1) {    // Or its translation.
+				choice_num = conv->locate_answer(get_text_msg(0xB28 - msg_file_start));
+			}
 		} else if (chr) {       // key pressed
 			choice_num = -1;    // invalid key
 			if (std::isalnum(static_cast<unsigned char>(chr))) {
@@ -3260,6 +3263,14 @@ void Usecode_internal::write() {
 		out.write2(saved_pos.ty);
 		out.write2(saved_pos.tz);
 		out.write2(saved_map);    // Write saved map.
+		// Dead party members, so they can still be resurrected with the
+		// Avatar, and rejoin the party, after reloading.  They are at the end
+		// so that older versions just ignore them.
+		const int dead_cnt = partyman->get_dead_count();
+		out.write2(dead_cnt);
+		for (int i = 0; i < dead_cnt; i++) {
+			out.write2(partyman->get_dead_member(i));
+		}
 	}
 	// Static variables. 1st, globals.
 	OFileDataSource nfile(USEVARS);
@@ -3371,6 +3382,17 @@ void Usecode_internal::read() {
 	saved_map = little_endian::Read2(in);
 	if (!in.good()) {    // For compat. with older saves.
 		saved_map = -1;
+	}
+	// Dead party members.  Older saves end before this, so reading the count
+	// fails there and nothing is restored.
+	const int dead_cnt = little_endian::Read2(in);
+	for (int d = 0; d < dead_cnt && in.good(); d++) {
+		Actor* npc = gwin->get_npc(little_endian::Read2(in));
+		// Check that he's dead, as a living NPC in the list would join the
+		// party the next time his status is updated.
+		if (in.good() && npc && npc->is_dead()) {
+			partyman->add_to_dead_party(npc);
+		}
 	}
 }
 

@@ -1,0 +1,155 @@
+# Brazilian Portuguese (PT-BR) autonotes for Serpent Isle and Silver Seed.
+# Same flag numbers as autonotes.txt. Flags that are only an internal name there,
+# with no sentence for the player, are left out here, so they add no note.
+
+0x4:"Rá! Eu sou Dupre: flagelo da embriaguez!" "Eu sou Iolo! Flagelo de quem acerta o Avatar no coração com a besta tripla!" "Ajoelha-te diante de Shamino: flagelo das consequências cada vez menores"
+0x60:Coube a mim o sacrifício.
+0x61:Dupre se sacrificou.
+0xCE:Consertei a espada negra com o analisador de fluxo.
+0xD6:Falei com Ernesto.
+0xD8:Segundo Rocco, o Javali Azul tem quartos simples e limpos. Arruaceiros não entram.
+0xDA:Filbercio aceitou me receber e vai mandar me chamar.
+0xDE:Falei com Fedabiblio sobre livros de feitiços. Preciso colher raízes frescas de mandrágora.
+0xDF:Mosh diz que Columna roubou o seu Pente da Beleza.
+0xE0:Julia me deu a chave das catacumbas.
+0xE1:Mosh me deu a harpa mágica.
+0xED:Ouvi falar da passagem para a Fornalha.
+0xF1:Livrei Fedabiblio da prisão em forma de estátua de pedra.
+0xFC:Julia me autorizou a cometer um crime.
+0x100:Fedabiblio me deu a chave do Capitão Hawk.
+0x11C:Peguei o globo de energia para o experimento com relâmpagos.
+0x11D:Peguei o globo de energia para transformar Ale de volta em Edrin.
+0x129:Mortegro fez uma sessão espírita para falar com Christopher.
+0x12A:Li o livro que explica como funciona a bússola mágica.
+0x12E:Pothos explicou como é a prisão das Montanhas da Liberdade.
+0x12F:Flindo aceitou marcar um encontro com Filbercio.
+0x131:Mortegro fez uma sessão espírita para falar com Gwenno.
+0x132:Mortegro me contou que faz sessões espíritas.
+0x133:Rotoluncia me sequestrou.
+0x134:Rotoluncia sequestrou Iolo.
+0x136:Devolvi o Amigo do Mulherengo a Torrissio, em troca de informações sobre as gemas do verme.
+0x137:Stefano me deu a chave de sua antiga casa, para eu procurar a Serpente de Pedra-Negra.
+0x139:Petra lamentou a morte de Rocco e diz que sua existência não tem sentido.
+0x13B:Torrissio roubou de mim as meias arrastão.
+0x13C:Eu me recusei a devolver as meias arrastão a Torrissio.
+0x13D:Pothos me disse o mantra para chamar a tartaruga.
+0x13F:Mortegro foi apontado como suspeito do sequestro de Iolo.
+0x150:Entreguei a Delphynia uma carta de Ruggs e aceitei levar a resposta dela para ele.
+0x151:Ganhei um mapa de Scots, o geógrafo.
+0x152:Aceitei entregar a Delphynia uma carta de Ruggs.
+0x15F:Leon explicou o que é a Irmandade.
+0x160:Leon explicou o que é a Voz Interior.
+0x161:Leon explicou o que é a Confiança.
+0x162:Leon explicou o que é a Unidade.
+0x163:Leon explicou o que é o Mérito.
+0x16E:O Oráculo só diz que o réu é inocente.
+0x16F:O Oráculo diz que o julgamento é corrupto.
+0x173:Dupre será julgado em Fawn.
+0x174:Iolo será julgado em Fawn.
+0x175:Shamino será julgado em Fawn.
+0x1A1:Ganhei um desconto único na loja de Delin por lhe entregar uma carta de Freli.
+0x1A2:Comprei algo de Delin com o desconto de metade do preço.
+0x1A8:Alyssand me contou onde está preso quem viajava comigo e me deu a chave da cadeia.
+0x1B3:Alyssand me pediu para apoiar a sua causa.
+0x1B7:Aceitei levar um ovo de fênix para Erstam.
+0x1B8:Levei o ovo de fênix para Erstam.
+0x1B9:Boydon quer entrar no grupo, mas preciso da permissão de Erstam.
+0x1BA:Erstam deu permissão para Boydon entrar no grupo.
+0x1BF:Disse a senha a Erstam para ele falar comigo.
+0x1C0:Uma cabeça viva chamada Boydon cumprimentou o grupo.
+0x1C2:Contei a Erstam que achei a mandíbula e recebi um dente da serpente (leva a Moonshade).
+0x1C3:Erstam me deu outro dente da serpente em sinal de gratidão (leva à ilha de Erstam).
+0x1C4:Erstam me deu um terceiro dente da serpente (leva à Ilha dos Monges).
+0x1C7:Erstam explicou como resolver o enigma da vida e da morte.
+0x1C9:Erstam me deu a chave do seu depósito.
+0x1CB:Estou viajando de navio para Moonshade.
+0x1CC:Viajei no Arabella até Moonshade.
+0x1CD:Os piqueiros prenderam o Capitão Hawk.
+0x1CE:Posso pagar a multa do Capitão Hawk.
+0x1D1:Paguei para soltarem o Capitão Hawk.
+0x1E1:Wilfred entrou no grupo.
+0x1E2:Wilfred fugiu de uma luta.
+0x1E3:Pedi a Wilfred que saísse do grupo.
+0x1E6:Cheguei à Casa da Moeda, e Selina desapareceu.
+0x1E7:A caminho da Casa da Moeda, errei o rumo, e Selina me mandou voltar ao caminho certo.
+0x1EA:Caí em uma emboscada na Casa da Moeda.
+0x1EB:Não passei pelo portão com Iolo no teste da Lógica.
+0x1EC:Apertei o botão certo no teste da Ética.
+0x1ED:Não segui Dupre no teste da virtude.
+0x1F9:Achei o Cajado da Serpente.
+0x1FA:Zhelkas explicou o Teste da Pureza.
+0x1FC:Lancei o feitiço de esfriar para aliviar o nosso calor.
+0x1FD:Eu me apresentei como o Avatar.
+0x1FE:As gárgulas me pediram para entrar em seu reino e procurar os pilares.
+0x1FF:Zhelkas abriu a saída da Fornalha.
+0x200:Me mandaram buscar o Cálice da Água Inesgotável.
+0x201:Levei o Cálice da Água Inesgotável para Zhelkas.
+0x206:Achei um salão de demônios adormecidos, que me lembram os emps de Britânia.
+0x212:Dei o Pente da Beleza a Yelinda.
+0x226:Falei com Petra sobre ácido.
+0x227:Li o livro Transferência de Corpo.
+0x23C:Peguei o analisador de fluxo.
+0x23D:Peguei o Amigo do Mulherengo.
+0x24D:Tenho o Cetro da Serpente.
+0x24E:Selina morreu.
+0x24F:Olhei dentro do Olho da Lua.
+0x251:Passei no teste da Ordem.
+0x252:Li A Estrutura da Ordem.
+0x25E:Dei a Yenani o amuleto de Baiyanda.
+0x261:Me contaram que Hazard mata gwani e roubou o amuleto de Baiyanda.
+0x270:Xenka voltou à Ilha dos Monges.
+0x278:O Hierofante da Ordem diz que preciso do seu cajado, que está na Fornalha.
+0x27A:A pinha está na lista de objetos estranhos.
+0x27B:As meias estão na lista de objetos estranhos.
+0x27C:Um vaso está na lista de objetos estranhos.
+0x27D:O aparato estranho está na lista de objetos estranhos.
+0x27E:A pedra-pomes está na lista de objetos estranhos (como uma pedra).
+0x27F:Um anel de fino acabamento está na lista de objetos estranhos.
+0x280:O gorro de pele feminino está na lista de objetos estranhos.
+0x281:Os chinelos estão na lista de objetos estranhos.
+0x282:O peitoral esmaltado está na lista de objetos estranhos.
+0x283:O ovo azul está na lista de objetos estranhos.
+0x284:Uma escova tosca está na lista de objetos estranhos.
+0x285:O vinho de gelo está na lista de objetos estranhos.
+0x287:As bugigangas estranhas estão na lista de objetos estranhos.
+0x288:O crânio de animal está na lista de objetos estranhos.
+0x289:A mão ensanguentada está na lista de objetos estranhos.
+0x28A:O escudo verde e branco está na lista de objetos estranhos.
+0x28B:A pedra rubra está na lista de objetos estranhos.
+0x2B9:Beryl me disse para falar com o Mestre da Floresta.
+0x2BA:Aceitei a missão de Morghrim: recuperar o seu orbe.
+0x2BB:Devolvi o Orbe de Elerion a Morghrim.
+0x2BC:Encontrei Beryl a sós, e ela me falou de Draygan.
+0x2BF:Preparei uma flecha do sono para Draygan e a levei a Beryl.
+0x2C0:Peguei a planta Salva-Rei e recebi novas instruções de Beryl.
+0x2CD:Coloquei a Magnetita do Ódio.
+0x2CE:Coloquei a Magnetita da Felicidade.
+0x2CF:Coloquei a Magnetita do Desespero.
+0x2D0:Coloquei a Magnetita do Amor.
+0x2EE:Usei o Amuleto do Equilíbrio pela primeira vez.
+0x2F4:Surok diz que não tem tempo para responder mais nada.
+0x2F5:O orbe vermelho se apagou.
+0x2F6:O orbe roxo se apagou.
+0x2F7:O orbe azul se apagou.
+0x2F8:O orbe amarelo se apagou.
+0x2FA:Yurel aceita trocar por queijo a bola que roubou do pedestal.
+0x2FB:Karnax me deu o Amuleto do Equilíbrio, encontrado perto do Portal da Serpente deles.
+0x2FC:Peguei a Semente de Prata sob a Presa da Serpente.
+0x2FD:Karnax me viu plantar a Semente de Prata.
+0x2FE:Puxei o barril no porão da Presa da Serpente e achei uma escada para baixo.
+0x2FF:Amarrei ao poço a corda que achei no Posto Abandonado. Agora posso descer.
+0x300:Isstanar me deu o chaveiro mágico, que me deixa testar todas as minhas chaves de uma vez.
+0x305:Primeira charada de Draxinar: quantos desses místicos eram mentirosos?
+0x306:Segunda charada de Draxinar: quantos brincos, sem olhar, para ter certeza de formar um par?
+0x307:Terceira charada de Draxinar: quantas criaturas Longtooth já derrotou com suas charadas?
+0x308:Quarta charada de Draxinar: quantos cortes de tecido para fazer cinco vestidos com a mesma estampa?
+0x309:Resolvi a primeira charada de Draxinar.
+0x30A:Resolvi a segunda charada de Draxinar.
+0x30B:Resolvi a terceira charada de Draxinar.
+0x30C:Resolvi a quarta charada de Draxinar.
+0x30D:Conheci Isstanar, o líder da Presa da Serpente.
+0x30E:Yurel me deu o orbe roxo que levou para o labirinto.
+0x30F:Conheci Rieya do lado de fora do Posto Abandonado.
+0x310:Conheci Drusilla do lado de fora do Labirinto de Issik.
+0x311:Conheci Solaria do lado de fora do Covil de Aram-Dol, a nordeste da Presa da Serpente.
+0x313:Plantei a Semente de Prata, e a Árvore de Prata está de pé. Agora o povo da Presa da Serpente me reconhece de vez como o Campeão do Equilíbrio.

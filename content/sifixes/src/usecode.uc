@@ -79,6 +79,10 @@
 // to the Avatar while insane
 #include "misc/resurrect.uc"
 
+// Thoxa and the Hourglass of Fate now find Wilfred's body, so he can be
+// resurrected
+#include "misc/nearby_bodies.uc"
+
 // Fixes a few wrongly identified locations
 #include "misc/location_ids.uc"
 
@@ -160,6 +164,8 @@
 
 // Clears a flag to allow asking Kylista about the breastplate
 #include "npcs/kylista.uc"
+// Removes the Pomdirgun topic from Standarr once it has been asked about
+#include "npcs/standarr.uc"
 
 // Fixes setting the Met flag so his name appears on single-click
 #include "npcs/myauri.uc"

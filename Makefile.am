@@ -31,6 +31,7 @@ endif
 EXULTSOURCES =	\
 	actions.cc	\
 	actions.h	\
+	actor_save_limits.h	\
 	actorio.cc	\
 	actors.cc	\
 	actors.h	\

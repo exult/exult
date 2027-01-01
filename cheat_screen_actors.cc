@@ -833,7 +833,7 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::BusinessMenu(Actor* actor) {
 
 		// Monsters return an empty list so don't show anything
 		if (scheds != nullptr && !actor->is_monster()) {
-			font->paint_text_fixedwidth(ibuf, "Schedules:", offsetx2, offsety2, 8, fontcolor.colors);
+			font->paint_text_fixedwidth(ibuf, Strings::Schedules, offsetx2, offsety2, 8, fontcolor.colors);
 
 			int        types[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 			Tile_coord tile[8];
@@ -1077,7 +1077,7 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::AdvancedFlagMenu(unsigned flag_n
 
 		return {};
 	};
-	items.emplace_front(Hotspot(offsetx, maxy - offsety1 - 72, SDLK_UP, " Change Flag"), command);
+	items.emplace_front(Hotspot(offsetx, maxy - offsety1 - 72, SDLK_UP, Strings::AdvancedFlagsMenu::ChangeFlag), command);
 
 	// Scroll Flags
 	command                  = std::make_shared<LeftRightIntegerCommand>(0, 63, 0, false);
@@ -1089,7 +1089,8 @@ std::shared_ptr<CheatScreen::Menu> CheatScreen::AdvancedFlagMenu(unsigned flag_n
 		// Make sure currentval is synced with the flag number
 		static_cast<LeftRightIntegerCommand*>(self)->currentval = MenuCommand::getDataOrDefault<unsigned>(self->GetMyMenu());
 	};
-	items.emplace_front(Hotspot(offsetx, maxy - offsety1 - 63, SDLK_LEFT, "Scroll Flags", SDLK_RIGHT), command);
+	items.emplace_front(
+			Hotspot(offsetx, maxy - offsety1 - 63, SDLK_LEFT, Strings::AdvancedFlagsMenu::ScrollFlags, SDLK_RIGHT), command);
 
 	auto menu = std::make_shared<Menu>(std::move(items));
 	menu->setData<unsigned>(std::min<unsigned>(63, flag_num));

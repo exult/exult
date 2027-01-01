@@ -1750,6 +1750,7 @@
 			buildConfigurationList = 1D6058960D05DD3E006BFB54 /* Build configuration list for PBXNativeTarget "Exult" */;
 			buildPhases = (
 				8ADCFD632BF3AFA2004702F9 /* ShellScript */,
+				8A2C52661DE6EF650016E16A /* ShellScript */,
 				1D60588D0D05DD3D006BFB54 /* Resources */,
 				1D60588E0D05DD3D006BFB54 /* Sources */,
 				1D60588F0D05DD3D006BFB54 /* Frameworks */,
@@ -1772,7 +1773,6 @@
 			buildPhases = (
 				8A7F1F6E1DE5B72A0066F6FC /* Sources */,
 				8A7F1F6F1DE5B72A0066F6FC /* Frameworks */,
-				8A2C52661DE6EF650016E16A /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -1942,12 +1942,18 @@
 			files = (
 			);
 			inputPaths = (
+				"$(BUILD_DIR)/$(CONFIGURATION)/expack",
 			);
 			outputPaths = (
+				"$(PROJECT_DIR)/../data/exult_flx.h",
+				"$(PROJECT_DIR)/../data/bg/introsfx_mt32_flx.h",
+				"$(PROJECT_DIR)/../data/bg/introsfx_sb_flx.h",
+				"$(PROJECT_DIR)/../data/exult_bg_flx.h",
+				"$(PROJECT_DIR)/../data/exult_si_flx.h",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/fonts/original.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/fonts/serif.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/shortcutbar.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/flx.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/bg/bg_mr_faces.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/bg/bg_paperdol.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/bg/introsfx_mt.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/bg/introsfx_sb.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/bg/flx.in\n$TARGET_BUILD_DIR/expack  -i $PROJECT_DIR/../data/si/flx.in\n[[ -d $PROJECT_DIR/data ]] || mkdir $PROJECT_DIR/data\ncp -p $PROJECT_DIR/../data/*.flx $PROJECT_DIR/data/\n";
+			shellScript = "set -e\nEXPACK=\"$BUILD_DIR/$CONFIGURATION/expack\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/fonts/original.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/fonts/serif.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/shortcutbar.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/flx.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/bg/bg_mr_faces.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/bg/bg_paperdol.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/bg/introsfx_mt.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/bg/introsfx_sb.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/bg/flx.in\"\n\"$EXPACK\" -i \"$PROJECT_DIR/../data/si/flx.in\"\n[[ -d \"$PROJECT_DIR/data\" ]] || mkdir \"$PROJECT_DIR/data\"\ncp -p \"$PROJECT_DIR\"/../data/*.flx \"$PROJECT_DIR/data/\"\n";
 		};
 		8ADCFD632BF3AFA2004702F9 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;

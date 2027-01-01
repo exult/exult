@@ -279,6 +279,7 @@ void Time_queue::activate_mapedit(uint32 curtime    // Current time.
 			const uintptr udata = ent.udata;
 			data.erase(it);
 			obj->handle_event(curtime, udata);
+			next = data.begin();    // The handler may have removed 'next' (e.g. a follower going dormant).
 		}
 		it = next;
 	}

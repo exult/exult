@@ -24,11 +24,14 @@
 
 #include "tqueue.h"
 
+#include <memory>
+#include <unordered_map>
 #include <vector>
 
 class Game_window;
 class Npc_actor;
 class Actor;
+class Game_object;
 
 /*
  *  This class keeps track of NPC's nearby, and randomly runs the Usecode
@@ -37,6 +40,11 @@ class Actor;
 class Npc_proximity_handler : public Time_sensitive {
 	Game_window*  gwin;
 	unsigned long wait_until;    // Skip running usecodes until past.
+	// The time queue's data is an id into this map, so an NPC freed while
+	// queued is found to be expired instead of being dereferenced.
+	std::unordered_map<uintptr, std::weak_ptr<Game_object>> npcs;
+	uintptr                                                 next_id = 1;
+
 public:
 	Npc_proximity_handler(Game_window* gw) : gwin(gw) {
 		wait_until = 0;
@@ -45,6 +53,10 @@ public:
 	// Add npc to queue.
 	void add(unsigned long curtime, Npc_actor* npc, int additional_ticks = 0);
 	void remove(Npc_actor* npc);    // Remove.
+
+	void clear() {    // Forget all (the time queue was cleared).
+		npcs.clear();
+	}
 	// Run usecode function.
 	void handle_event(unsigned long curtime, uintptr udata) override;
 	// Wait before running more funs.

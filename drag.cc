@@ -181,6 +181,11 @@ bool Dragging_info::start(
 			okay = false;
 			return false;
 		}
+		if (cheat.terrain_object_locked(obj.get())) {
+			obj  = nullptr;
+			okay = false;
+			return false;
+		}
 		Game_object* owner = obj->get_outermost();
 		if (owner == obj.get()) {
 			if (!cheat.in_hack_mover() && !Fast_pathfinder_client::is_grabable(gwin->get_main_actor(), obj.get())) {
