@@ -53,6 +53,17 @@ using std::endl;
 using std::string;
 using std::strncpy;
 
+class Strings : public GumpStrings {
+public:
+	static auto OkayToOverwrite() {
+		return get_text_msg(0xB20 - msg_file_start);
+	}
+
+	static auto OkayToLoad() {
+		return get_text_msg(0xB22 - msg_file_start);
+	}
+};
+
 /*
  *  Statics:
  */
@@ -391,7 +402,7 @@ void File_gump::load() {
 	if (num == -1) {
 		return;    // Shouldn't ever happen.
 	}
-	if (!Yesno_gump::ask("Okay to load over your current game?")) {
+	if (!Yesno_gump::ask(Strings::OkayToLoad())) {
 		return;
 	}
 	gwin->restore_gamedat(num);    // Aborts if unsuccessful.
@@ -414,7 +425,7 @@ void File_gump::save() {
 		return;    // Shouldn't ever happen.
 	}
 	if (!gwin->get_save_name(num).empty()) {    // Already a game in this slot?
-		if (!Yesno_gump::ask("Okay to write over existing saved game?")) {
+		if (!Yesno_gump::ask(Strings::OkayToOverwrite())) {
 			return;
 		}
 	}

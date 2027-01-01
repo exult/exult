@@ -948,6 +948,7 @@ void Game_window::clear_world(bool restoremapedit) {
 	cheat.set_map_editor(false);
 	Combat::resume();
 	tqueue->clear();    // Remove all entries.
+	npc_prox->clear();
 	clear_dirty();
 	Usecode_script::clear();    // Clear out all scheduled usecode.
 	// Most NPCs were deleted when the map is cleared; we have to deal with some
@@ -1922,6 +1923,29 @@ void Game_window::start_actor(
 		// Going to use the alternative function for this at the moment
 		start_actor_alt(winx, winy, speed);
 	}
+}
+
+/*
+ *  Start the actor a step of (dx, dy) pixels away from the middle of the view.
+ *  When steering a barge, the step is taken from the barge's centre instead:
+ *  the view does not stay centred on the barge, so stepping from the middle
+ *  of the window made the barge drift towards it.
+ */
+
+void Game_window::start_actor_step(
+		int dx, int dy,    // Pixels away from the origin to aim for.
+		int speed          // Msecs. between frames.
+) {
+	int ox = get_width() / 2;
+	int oy = get_height() / 2;
+	if (moving_barge) {
+		// Window position of the barge's centre tile (undoes start_actor's lift correction).
+		const Tile_coord center = moving_barge->get_center();
+		const int        lifted = 4 * main_actor->get_lift();
+		ox                      = Tile_coord::delta(get_scrolltx(), center.tx) * c_tilesize + c_tilesize / 2 - lifted;
+		oy                      = Tile_coord::delta(get_scrollty(), center.ty) * c_tilesize + c_tilesize / 2 - lifted;
+	}
+	start_actor(ox + dx, oy + dy, speed);
 }
 
 /*

@@ -216,6 +216,10 @@ public:
 		return get_text_msg(0x5D7 - msg_file_start);
 	}
 
+	static auto Portuguese() {
+		return get_text_msg(0x5DC - msg_file_start);
+	}
+
 	static auto Fonts_() {
 		return get_text_msg(0x5D8 - msg_file_start);
 	}
@@ -338,8 +342,8 @@ void GameDisplayOptions_gump::build_buttons() {
 				get_button_pos_for_label(Strings::Androidautolaunch_()), yForRow(++y_index), small_size);
 	}
 
-	auto languages_txt = std::vector<std::string>{
-			Strings::Default(), Strings::English(), Strings::French(), Strings::German(), Strings::Spanish()};
+	auto languages_txt   = std::vector<std::string>{Strings::Default(), Strings::English(), Strings::French(),
+													Strings::German(),  Strings::Spanish(), Strings::Portuguese()};
 	buttons[id_language] = std::make_unique<GameDisplayTextToggle>(
 			this, &GameDisplayOptions_gump::toggle_language, languages_txt, language,
 			get_button_pos_for_label(Strings::Language_()), yForRow(++y_index), large_size);
@@ -392,6 +396,8 @@ void GameDisplayOptions_gump::load_settings() {
 		language = 3;
 	} else if (value == "es") {
 		language = 4;
+	} else if (value == "pt") {
+		language = 5;
 	} else {
 		language = 0;
 	}
@@ -473,7 +479,7 @@ void GameDisplayOptions_gump::save_settings() {
 		Android_setAutoLaunch(android_autolaunch != 0);
 	}
 
-	const char* langcodes[] = {"", "en", "fr", "de", "es"};
+	const char* langcodes[] = {"", "en", "fr", "de", "es", "pt"};
 	if (language >= 0 && size_t(language) < std::size(langcodes)) {
 		config->set("config/gameplay/language", langcodes[language], false);
 

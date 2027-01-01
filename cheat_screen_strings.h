@@ -34,7 +34,7 @@ struct Strings : public StringsBase {
 	static inline const String<0x8F6>    Day;
 	static inline const String<0x8F7>    Coordinates;
 	static inline const String<0x8F8>    North;
-	static inline const String<0x8F8>    South;
+	static inline const String<0x8F9>    South;
 	static inline const String<0x8FA>    Map;
 	static inline const String<0x8FB>    West;
 	static inline const String<0x8FC>    East;
@@ -139,6 +139,8 @@ struct Strings : public StringsBase {
 
 	static inline const String<0x93B>       Press;
 	static inline const stringString<0x93C> toexitnow;
+
+	static inline const String<0xB29> Schedules;
 
 	static inline const struct : public String<0x940, 35> {
 		const char* operator[](unsigned offset) const override {

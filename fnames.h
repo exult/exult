@@ -73,6 +73,7 @@
 #define PATCH_EXULTMSG_FR    "<PATCH>/exultmsg_fr.txt"
 #define PATCH_EXULTMSG_DE    "<PATCH>/exultmsg_de.txt"
 #define PATCH_EXULTMSG_ES    "<PATCH>/exultmsg_es.txt"
+#define PATCH_EXULTMSG_PT    "<PATCH>/exultmsg_pt.txt"
 #define U7IFIX               "<STATIC>/u7ifix"
 #define PATCH_U7IFIX         "<PATCH>/u7ifix"
 #define U7IREG               "<GAMEDAT>/u7ireg"

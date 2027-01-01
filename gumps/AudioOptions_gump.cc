@@ -173,6 +173,10 @@ public:
 		return get_text_msg(0x61B - msg_file_start);
 	}
 
+	static auto None() {
+		return get_text_msg(0xB2A - msg_file_start);
+	}
+
 	static auto pack() {
 		return get_text_msg(0x61C - msg_file_start);
 	}
@@ -413,7 +417,7 @@ void AudioOptions_gump::rebuild_sfx_buttons() {
 	}
 #ifdef ENABLE_MIDISFX
 	else if (sfx_enabled == midi_state) {
-		std::vector<std::string> sfx_conversiontext = {"None", "GS"};
+		std::vector<std::string> sfx_conversiontext = {Strings::None(), "GS"};
 
 		// sfx conversion
 		buttons[id_sfx_pack] = std::make_unique<AudioTextToggle>(
