@@ -1408,9 +1408,6 @@
     <ClInclude Include="..\..\gamemgr\modmgr.h">
       <Filter>gamemgr</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\gamemgr\modversion.h">
-      <Filter>gamemgr</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\gamemgr\sigame.h">
       <Filter>gamemgr</Filter>
     </ClInclude>
