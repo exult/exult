@@ -184,12 +184,15 @@ version: 0.15.15
 	    
 6	Version history
 -------------------
-version 0.15.19 - 2026-12-24
+version 0.15.19 - 2027-01-01
 	- Wilfred and Sethys can now be resurrected. The body search (0x8FB) only
 	  looked for body shapes 400 and 414, but their bodies are shape 402. It now
 	  looks for every SI body shape, and finds every body the party carries.
 	  Boydon is excluded on purpose: his death blows him into parts, and he is
 	  not meant to be raised.
+  - Standarr no longer offers "Pomdirgun" for ever once Pomdirgun is dead. The
+	  original conversation added the answer where every other topic removes it
+	  (Conquests issue #19, reported by KnightCaptainU7).
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)
