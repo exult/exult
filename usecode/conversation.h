@@ -26,8 +26,35 @@
 #include <array>
 #include <deque>
 #include <string>
+#include <utility>
 #include <vector>
 
+/*
+ *  Retail text has CR/LF followed by tabs inside sentences (a source-code line wrap).
+ *  Replace each run of CR/LF followed by blanks with one space. A line break not
+ *  followed by a blank is kept.
+ */
+inline void Collapse_linebreak_indent(std::string& text) {
+	std::string out;
+	out.reserve(text.size());
+	for (size_t i = 0; i < text.size();) {
+		size_t j = i;
+		while (j < text.size() && (text[j] == '\r' || text[j] == '\n')) {
+			++j;
+		}
+		size_t k = j;
+		while (k < text.size() && (text[k] == ' ' || text[k] == '\t')) {
+			++k;
+		}
+		if (j > i && k > j) {
+			out += ' ';
+			i = k;
+		} else {
+			out += text[i++];
+		}
+	}
+	text = std::move(out);
+}
 class Npc_face_info;
 class Usecode_value;
 class Game_window;
