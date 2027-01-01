@@ -163,6 +163,51 @@ void Game_window::restore_flex_files(IDataSource& in, const char* basepath) {
 	}
 }
 
+/*
+ *  The mod stamp: if the running game is a mod whose .cfg sets 'mod_version',
+ *  a small file with the mod id and version is put in the savegame.
+ *  It is written to gamedat just for the save and removed afterwards.
+ */
+namespace {
+	class Mod_stamp_writer {
+	public:
+		Mod_stamp_writer() {
+			if (Game::get_modtitle().empty() || Game::get_modversion().empty()) {
+				return;
+			}
+			auto pOut = U7open_out(MODSTAMPDAT);
+			if (!pOut) {
+				return;
+			}
+			*pOut << Game::get_modtitle() << '\n' << Game::get_modversion() << '\n';
+		}
+
+		~Mod_stamp_writer() {
+			U7remove(MODSTAMPDAT);
+		}
+
+		Mod_stamp_writer(const Mod_stamp_writer&)            = delete;
+		Mod_stamp_writer& operator=(const Mod_stamp_writer&) = delete;
+	};
+}    // namespace
+
+/*
+ *  Read the mod stamp of a restored savegame, then remove it from gamedat so
+ *  that it can't end up in the next save of another game.
+ */
+void Game_window::read_mod_stamp() {
+	saved_mod_id.clear();
+	saved_mod_version.clear();
+	if (U7exists(MODSTAMPDAT)) {
+		auto pIn = U7open_in(MODSTAMPDAT);
+		if (pIn) {
+			std::getline(*pIn, saved_mod_id);
+			std::getline(*pIn, saved_mod_version);
+		}
+	}
+	U7remove(MODSTAMPDAT);
+}
+
 // In gamemgr/modmgr.cc because it is also needed by ES.
 string get_game_identity(const char* savename, const string& title);
 
@@ -228,10 +273,12 @@ void Game_window::restore_gamedat(const char* fname    // Name of savegame file.
 	U7remove(GEXULTVER);
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
+	U7remove(MODSTAMPDAT);
 
 	cout.flush();
 
 	restore_flex_files(in, GAMEDAT);
+	read_mod_stamp();
 
 	cout.flush();
 
@@ -337,11 +384,14 @@ void Game_window::save_gamedat(
 		savefiles = sisavefiles;
 	}
 
+	const Mod_stamp_writer mod_stamp;
+	const bool             has_stamp = U7exists(MODSTAMPDAT);
+
 	// Count up #files to write.
 	// First map outputs IREG's directly to
 	// gamedat flex, while all others have a flex
 	// of their own contained in gamedat flex.
-	size_t count = savefiles.size() + 12 * 12 + 2;
+	size_t count = savefiles.size() + 12 * 12 + 2 + (has_stamp ? 1 : 0);
 	for (auto* map : maps) {
 		if (map) {
 			count++;
@@ -362,6 +412,9 @@ void Game_window::save_gamedat(
 		Savefile(flex, GSAVEINFO);
 	}
 	Savefile(flex, IDENTITY);
+	if (has_stamp) {
+		Savefile(flex, MODSTAMPDAT);
+	}
 
 	for (const auto* savefile : savefiles) {
 		Savefile(flex, savefile);
@@ -903,6 +956,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 	U7remove(GEXULTVER);
 	U7remove(KEYRINGDAT);
 	U7remove(NOTEBOOKXML);
+	U7remove(MODSTAMPDAT);
 
 	cout.flush();
 
@@ -1001,6 +1055,7 @@ bool Game_window::restore_gamedat_zip(const char* fname    // Name of savegame f
 
 		cycle_load_palette();
 	} while (unzGoToNextFile(unzipfile) == UNZ_OK);
+	read_mod_stamp();
 
 	cout.flush();
 
@@ -1113,6 +1168,9 @@ bool Game_window::save_gamedat_zip(
 		return false;
 	}
 
+	const Mod_stamp_writer mod_stamp;
+	const bool             has_stamp = U7exists(MODSTAMPDAT);
+
 	// setup correct file list
 	tcb::span<const char* const> savefiles;
 	if (Game::get_game_type() == BLACK_GATE) {
@@ -1142,6 +1200,9 @@ bool Game_window::save_gamedat_zip(
 	}
 	Save_level1(zipfile, GSAVEINFO);
 	Save_level1(zipfile, IDENTITY);
+	if (has_stamp) {
+		Save_level1(zipfile, MODSTAMPDAT);
+	}
 
 	// Level 1 Compression
 	if (save_compression != 2) {

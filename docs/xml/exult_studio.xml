@@ -1755,6 +1755,18 @@
 									The minimum version of <Exult/> required for this mod.
 								</comment>
 							</configtag>
+							<configtag name="mod_version" manual="true">
+								dotted version number
+								<comment>
+									The version of this mod, such as 1.4.2. If set, savegames made with the mod record it.
+								</comment>
+							</configtag>
+							<configtag name="min_save_version" manual="true">
+								dotted version number
+								<comment>
+									The oldest mod version whose savegames this version of the mod can load. Optional.
+								</comment>
+							</configtag>
 							<configtag name="codepage" manual="true">
 								ASCII
 								<comment>

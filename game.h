@@ -61,6 +61,7 @@ private:
 	std::vector<char*>  xmlstrings;
 	static std::string  gametitle;
 	static std::string  modtitle;
+	static std::string  modversion;    // The mod's 'mod_version', empty if not set.
 	static std::string  menustring;
 	static unsigned int ticks;
 
@@ -135,6 +136,10 @@ public:
 
 	static std::string get_modtitle() {
 		return modtitle;
+	}
+
+	static const std::string& get_modversion() {
+		return modversion;
 	}
 
 	static std::string get_menustring() {

@@ -26,8 +26,26 @@
 #include "exult_constants.h"
 
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
+
+/*
+ *  Parse "N" or "N.N.N..." (decimal numbers separated by single dots).
+ *  Output: false if the text is not a valid version; 'out' is then unspecified.
+ */
+bool parse_mod_version(std::string_view text, std::vector<unsigned>& out);
+/*
+ *  Compare two parsed versions numerically, one component at a time.
+ *  Missing components count as 0, so 1.0 == 1.0.0 and 1.10 > 1.9.
+ *  Output: <0 if a < b, 0 if equal, >0 if a > b.
+ */
+int compare_mod_versions(const std::vector<unsigned>& a, const std::vector<unsigned>& b);
+/*
+ *  Compare two version strings.
+ *  Output: false if either is not a valid version; 'result' is set otherwise.
+ */
+bool compare_mod_versions(std::string_view a, std::string_view b, int& result);
 
 extern Configuration* config;
 class GameManager;
@@ -168,6 +186,8 @@ protected:
 	bool        has_show_display_string;
 	bool        force_digital_music;
 	bool        has_force_digital_music;
+	std::string mod_version;         // Dotted version of the mod; empty if not set.
+	std::string min_save_version;    // Oldest mod version whose saves still load; empty if not set.
 
 public:
 	ModInfo(Exult_Game game, Game_Language lang, const std::string& name, const std::string& mod, const std::string& path, bool exp,
@@ -231,6 +251,14 @@ public:
 
 	bool has_force_digital_music_set() const {
 		return has_force_digital_music;
+	}
+
+	const std::string& get_mod_version() const {
+		return mod_version;
+	}
+
+	const std::string& get_min_save_version() const {
+		return min_save_version;
 	}
 };
 

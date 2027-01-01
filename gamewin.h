@@ -863,7 +863,19 @@ public:
 	bool get_saveinfo(int num, char*& name, std::unique_ptr<Shape_file>& map, SaveGame_Details*& details, SaveGame_Party*& party);
 	void read_saveinfo(IDataSource* in, SaveGame_Details*& details, SaveGame_Party*& party);
 
+	// Mod id and version found in the last restored savegame; empty if it had none.
+	const std::string& get_saved_mod_id() const {
+		return saved_mod_id;
+	}
+
+	const std::string& get_saved_mod_version() const {
+		return saved_mod_version;
+	}
+
 private:
+	std::string saved_mod_id;
+	std::string saved_mod_version;
+	void        read_mod_stamp();
 #ifdef HAVE_ZIP_SUPPORT
 	bool get_saveinfo_zip(
 			const char* fname, char*& name, std::unique_ptr<Shape_file>& map, SaveGame_Details*& details, SaveGame_Party*& party);

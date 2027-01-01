@@ -1153,6 +1153,14 @@ The cfg file needs to contain certain information about your mod or patch so tha
 									The minimum version of Exult required for this mod.
 
   </required_version>
+  <mod_version>
+  dotted version number
+									The version of this mod, such as 1.4.2. If set, savegames made with the mod record it.
+  </mod_version>
+  <min_save_version>
+  dotted version number
+									The oldest mod version whose savegames this version of the mod can load. Optional.
+  </min_save_version>
   <codepage>
   ASCII
 
