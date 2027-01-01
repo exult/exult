@@ -17,7 +17,7 @@ Miscellaneous fixes to Serpent Isle Usecode
 -----------------------
 Author: Marzo Sette Torres Junior
 e-mail: marzojr@taskmail.com.br
-version: 0.15.15
+version: 0.15.19
 
 	This modification fixes a few of the Usecode bugs that plague Ultima VII:
 	Serpent Isle. I have tested it *only* with Silver Seed installed; while it
@@ -197,6 +197,10 @@ version 0.15.19 - 2027-01-01
 	  about. Jendon's "strange coins" topic sets flag 410 and says "ask Delin",
 	  but Delin never read it; the original "Filari" topic is now offered once
 	  that flag is set (Conquests issue #11, reported by KnightCaptainU7).
+  - The party follows the Avatar again when the Fawn trial ends. The original
+	  set every party member to wait when the trial began, but freed them only
+	  at the end of the first day, so they stayed where they were after the
+	  verdict (Conquests issue #15, reported by KnightCaptainU7).
 version 0.15.18 - 2026-11-10
 	- The prisoner in Vasculio's cell no longer respawns after being freed. New
 	  flag VASCULIO_PRISONER_FREED (812), set by the Unlock Magic handler (0x91D)
