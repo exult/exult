@@ -25,6 +25,7 @@
 #include "exult_constants.h"
 #include "fnames.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -144,8 +145,13 @@ private:
 	int  current_track = -1;
 
 	std::string                 midi_driver_name = "default";
+	// The audio thread copies this in produceSamples(): replace it only through set_driver().
 	std::shared_ptr<MidiDriver> midi_driver      = nullptr;
 	bool                        initialized      = false;
+
+	void set_driver(std::shared_ptr<MidiDriver> driver) {
+		std::atomic_store(&midi_driver, std::move(driver));
+	}
 	bool                        init_device(bool timbre_load = false);
 
 	TimbreLibrary timbre_lib = TIMBRE_LIB_GM;

@@ -617,7 +617,7 @@ void MyMidiPlayer::set_midi_driver(const std::string& desired_driver, bool use_o
 		if (midi_driver) {
 			midi_driver->destroyMidiDriver();
 		}
-		midi_driver = nullptr;
+		set_driver(nullptr);
 		initialized = false;
 	}
 
@@ -698,7 +698,7 @@ bool MyMidiPlayer::init_device(bool timbre_load) {
 
 	// no need for a MIDI device (for now)
 	if (!sfx && !music) {
-		midi_driver = nullptr;
+		set_driver(nullptr);
 		return false;
 	}
 
@@ -726,7 +726,7 @@ bool MyMidiPlayer::init_device(bool timbre_load) {
 	std::cout << "OGG Vorbis Digital Music: " << (ogg_enabled ? "Enabled" : "Disabled") << std::endl;
 
 	Pentagram::AudioMixer* mixer = Pentagram::AudioMixer::get_instance();
-	midi_driver                  = MidiDriver::createInstance(s, mixer->getSampleRate(), mixer->getStereo());
+	set_driver(MidiDriver::createInstance(s, mixer->getSampleRate(), mixer->getStereo()));
 
 	// Load Volume settings
 
@@ -821,26 +821,23 @@ MyMidiPlayer::~MyMidiPlayer() {
 	ogg_stop_track();
 	if (midi_driver) {
 		midi_driver->destroyMidiDriver();
-		midi_driver = nullptr;
+		set_driver(nullptr);
 	}
 }
 
 void MyMidiPlayer::destroyMidiDriver() {
 	if (midi_driver) {
 		midi_driver->destroyMidiDriver();
-		midi_driver = nullptr;
+		set_driver(nullptr);
 		initialized = false;
 	}
 }
 
 void MyMidiPlayer::produceSamples(sint16* stream, uint32 bytes) {
-	// If by chance this gets called on a different thread from Exult's main
-	// thread it would be a good idea to prevent the midi driver from being
-	// deallocated while executing ProduceSamples. The midi drivers can handle
-	// being destroyed by another thread as long as the this pointer remains
-	// valid. Deallocating the this pointer while it is being used will crash
-	// exult if you're lucky.
-	auto keepalive = midi_driver;
+	// Runs on the audio thread while the game thread may replace the driver:
+	// the atomic copy keeps this driver alive for the call. Drivers tolerate
+	// being destroyed from another thread as long as the object stays valid.
+	auto keepalive = std::atomic_load(&midi_driver);
 	if (keepalive && keepalive->isInitialized() && keepalive->isSampleProducer()) {
 		keepalive->produceSamples(stream, bytes);
 	}
