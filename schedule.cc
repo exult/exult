@@ -2392,7 +2392,13 @@ void Sleep_schedule::now_what() {
 		bed = Game_object_weak(bed_obj);
 	}
 	if (!bed_obj && npc == gwin->get_main_actor()) {
-		npc->start(gwin->get_std_delay());
+		if (for_nap_time) {
+			// Somebody took the bed while the Avatar was on the way, so stay
+			// up, as nap_time does if it is taken from the start.
+			npc->set_schedule_type(Schedule::follow_avatar);
+			return;    // We have been deleted.
+		}
+		npc->start_std();    // Not at once, or the time queue never gets past it.
 		return;
 	}
 	const int frnum = npc->get_framenum();
@@ -2460,8 +2466,14 @@ void Sleep_schedule::now_what() {
 		Actor_action*           pact = Path_walking_actor_action::create_path(npc->get_tile(), bloc, cost);
 		if (pact) {
 			npc->set_action(pact);
+			npc->start(200);    // Start walking.
+		} else if (for_nap_time) {
+			// The Avatar can't get there, so stay up.
+			npc->set_schedule_type(Schedule::follow_avatar);
+			return;    // We have been deleted.
+		} else {
+			npc->start(200, 200);    // Try again, but not at once.
 		}
-		npc->start(200);    // Start walking.
 		break;
 	}
 	case 1: {           // Go to bed.
