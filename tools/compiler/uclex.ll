@@ -226,6 +226,44 @@ static int Integer_literal(const char* text, int base) {
 }
 
 /*
+ *	Get the length of the valid UTF-8 sequence at 'text', which starts with a
+ *	byte >= 0x80. Overlong forms, surrogates, values above U+10FFFF and
+ *	truncated sequences are invalid.
+ *
+ *	Output:	Length of the sequence (2-4), or 0 if it is not valid UTF-8.
+ */
+static size_t Utf8_sequence_length(const char* text) {
+	const auto* bytes = reinterpret_cast<const unsigned char*>(text);
+	size_t      length;
+	unsigned    lowest;    // Smallest code point that needs this many bytes.
+	unsigned    code;
+	if (bytes[0] >= 0xC2 && bytes[0] <= 0xDF) {
+		length = 2;
+		lowest = 0x80;
+		code   = bytes[0] & 0x1F;
+	} else if ((bytes[0] & 0xF0) == 0xE0) {
+		length = 3;
+		lowest = 0x800;
+		code   = bytes[0] & 0x0F;
+	} else if (bytes[0] >= 0xF0 && bytes[0] <= 0xF4) {
+		length = 4;
+		lowest = 0x10000;
+		code   = bytes[0] & 0x07;
+	} else {
+		return 0;
+	}
+	for (size_t i = 1; i < length; i++) {
+		if ((bytes[i] & 0xC0) != 0x80) {    // Also catches the terminating null.
+			return 0;
+		}
+		code = (code << 6) | (bytes[i] & 0x3F);
+	}
+	if (code < lowest || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF)) {
+		return 0;
+	}
+	return length;
+}
+/*
  *	Make a copy of a string, interpreting '\' codes.
  *
  *	Output:	->allocated string.
@@ -241,10 +279,29 @@ char* Handle_string(
 
 	// Note: strings from the official translations can contain almost all
 	// control characters. So we can only filter out nulls here.
+	// Bytes at or above 0x80 must form valid UTF-8.
 	// TODO: Let UCC specify a codepage for source files, a codepage for output,
 	// and convert between them here. Once this is done, default to UTF-8 for
 	// source and the "code page" of the official U7/SI translations.
 	while (*from && *from != '\"') {
+		if (static_cast<unsigned char>(*from) >= 0x80) {
+			const size_t seq = Utf8_sequence_length(from);
+			if (seq == 0) {
+				token_location.at_offset(begin, from - begin)
+						.error("invalid UTF-8 byte 0x%02X in string literal; source files must be UTF-8",
+								static_cast<unsigned>(static_cast<unsigned char>(*from)));
+				*to++ = *from++;
+				// Report the whole malformed sequence once.
+				while ((static_cast<unsigned char>(*from) & 0xC0) == 0x80) {
+					*to++ = *from++;
+				}
+			} else {
+				for (size_t i = 0; i < seq; i++) {
+					*to++ = *from++;
+				}
+			}
+			continue;
+		}
 		if (*from != '\\') {
 			*to++ = *from++;
 			continue;
@@ -315,6 +372,10 @@ char* Handle_string(
 						"unknown escape sequence '\\%c'; use '\\\\' for a literal backslash", *from);
 			}
 			*to++ = '\\';
+			if (byte >= 0x80) {
+				// Leave the byte for the UTF-8 check at the top of the loop.
+				continue;
+			}
 			*to++ = *from;
 			break;
 		}
