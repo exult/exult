@@ -372,6 +372,10 @@ char* Handle_string(
 						"unknown escape sequence '\\%c'; use '\\\\' for a literal backslash", *from);
 			}
 			*to++ = '\\';
+			if (byte >= 0x80) {
+				// Leave the byte for the UTF-8 check at the top of the loop.
+				continue;
+			}
 			*to++ = *from;
 			break;
 		}
