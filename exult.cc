@@ -219,6 +219,8 @@ static string arg_installdata = {};
 static string arg_autotest;                   // Usecode function number (decimal or 0x hex).
 static int    arg_autotest_delay   = 3000;    // ms after the first game frame.
 static int    arg_autotest_timeout = 60;      // Seconds after the first game frame.
+static string arg_autotest_npc;               // NPC number to run it on (decimal or 0x hex); empty: the Avatar.
+static string arg_autotest_event;             // Usecode event number; empty: double_click.
 static int    autotest_exit_code   = 0;       // Exit status; 1 if the function is missing.
 
 static bool                 dragging      = false;    // Object or gump being moved.
@@ -320,6 +322,8 @@ int main(int argc, char* argv[]) {
 	parameters.declare("--autotest", &arg_autotest, "");
 	parameters.declare("--autotest-delay", &arg_autotest_delay, 3000);
 	parameters.declare("--autotest-timeout", &arg_autotest_timeout, 60);
+	parameters.declare("--autotest-npc", &arg_autotest_npc, "");
+	parameters.declare("--autotest-event", &arg_autotest_event, "");
 #if defined _WIN32
 	bool portable = false;
 	parameters.declare("-p", &portable, true);
@@ -398,6 +402,11 @@ int main(int argc, char* argv[]) {
 			 << endl
 			 << "\t\t(default 3000) and '--autotest-timeout <seconds>' "
 				"(default 60)"
+			 << endl
+			 << "--autotest-npc <npc>\tRun the '--autotest' function on this NPC number" << endl
+			 << "\t\t(default 0, the Avatar)" << endl
+			 << "--autotest-event <event>\tUsecode event number for '--autotest' "
+				"(default 1, double click)"
 			 << endl
 			 << "--edit\t\tStart in map-edit mode" << endl;
 #if defined _WIN32
@@ -1348,17 +1357,44 @@ static void Select_for_combo(
  *  The test reports through the usual console output (e.g. UI_error_message);
  *  the caller decides pass or fail from it. Does nothing without --autotest.
  */
+static bool Autotest_parse_number(const string& text, int& number) {
+	try {
+		size_t used = 0;
+		number      = std::stoi(text, &used, 0);
+		return used == text.size();
+	} catch (const std::exception&) {
+		return false;
+	}
+}
+
 static void Autotest_tick(uint32 ticks) {
-	static int    function = -2;    // -2: not parsed yet; -1: disabled.
+	static int    function = -2;
+	static int    npc_num  = 0;
+	static int    event    = Usecode_machine::double_click;    // -2: not parsed yet; -1: disabled.
 	static uint32 start    = 0;
 	static bool   ran      = false;
 	if (function == -2) {
 		function = -1;
 		if (!arg_autotest.empty()) {
-			try {
-				function = std::stoi(arg_autotest, nullptr, 0);
-			} catch (const std::exception&) {
+			if (!Autotest_parse_number(arg_autotest, function)) {
+				function = -1;
 				cerr << "AUTOTEST: bad function number '" << arg_autotest << "'" << endl;
+				autotest_exit_code = 1;
+				quitting_time      = QUIT_TIME_YES;
+				return;
+			}
+			if (!arg_autotest_npc.empty() && !Autotest_parse_number(arg_autotest_npc, npc_num)) {
+				function = -1;
+				cerr << "AUTOTEST: bad NPC number '" << arg_autotest_npc << "'" << endl;
+				autotest_exit_code = 1;
+				quitting_time      = QUIT_TIME_YES;
+				return;
+			}
+			if (!arg_autotest_event.empty()
+				&& (!Autotest_parse_number(arg_autotest_event, event) || event < 0 || event >= Usecode_machine::num_events)) {
+				function = -1;
+				cerr << "AUTOTEST: bad event number '" << arg_autotest_event << "' (0 to " << Usecode_machine::num_events - 1 << ")"
+					 << endl;
 				autotest_exit_code = 1;
 				quitting_time      = QUIT_TIME_YES;
 				return;
@@ -1388,8 +1424,16 @@ static void Autotest_tick(uint32 ticks) {
 			quitting_time      = QUIT_TIME_YES;
 			return;
 		}
-		cout << "AUTOTEST: running 0x" << std::hex << function << std::dec << endl;
-		gwin->get_usecode()->call_usecode(function, nullptr, Usecode_machine::double_click);
+		// Never run on a null object: the Avatar unless --autotest-npc names another NPC.
+		Actor* npc = npc_num == 0 ? gwin->get_main_actor() : gwin->get_npc(npc_num);
+		if (!npc) {
+			cerr << "AUTOTEST: NPC " << npc_num << " does not exist (" << gwin->get_num_npcs() << " NPC slots)" << endl;
+			autotest_exit_code = 1;
+			quitting_time      = QUIT_TIME_YES;
+			return;
+		}
+		cout << "AUTOTEST: running 0x" << std::hex << function << std::dec << " on NPC " << npc_num << ", event " << event << endl;
+		gwin->get_usecode()->call_usecode(function, npc, static_cast<Usecode_machine::Usecode_events>(event));
 		cout << "AUTOTEST: returned from 0x" << std::hex << function << std::dec << endl;
 	}
 	if (ticks - start >= static_cast<uint32>(arg_autotest_timeout) * 1000) {

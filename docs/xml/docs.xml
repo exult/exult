@@ -307,7 +307,13 @@
 						The function reports through the console (<kbd>UI_error_message</kbd>, <kbd>UI_printf</kbd>).
 						<Exult/> prints <kbd>AUTOTEST: returned</kbd> when the function has finished. If a modal loop
 						(a conversation or a gump) blocks the quit, <Exult/> exits with status 124 ten seconds after the timeout.
-						If the function number is invalid or the function does not exist, <Exult/> prints an error and exits with status 1.</li>
+						If the function number is invalid or the function does not exist, <Exult/> prints an error and exits with status 1.
+						An NPC number that does not exist, or an event number outside 0 to 14, does the same.</li>
+					<li><key>--autotest-npc</key> <em>npc</em><br/>
+						Number of the NPC (decimal or <kbd>0x</kbd> hex) the <key>--autotest</key> function runs on
+						(default 0, the Avatar; never a null object).</li>
+					<li><key>--autotest-event</key> <em>event</em><br/>
+						Usecode event number passed to the <key>--autotest</key> function (default 1, double click).</li>
 					<li><key>--autotest-delay</key> <em>ms</em><br/>
 						Milliseconds to wait before the <key>--autotest</key> function runs (default 3000).</li>
 					<li><key>--autotest-timeout</key> <em>seconds</em><br/>
