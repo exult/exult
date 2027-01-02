@@ -4565,7 +4565,7 @@ void Actor::mend_wounds(bool mendmana) {
 }
 
 /*
- *  Restore from body.  It must not be owned by anyone.
+ *  Restore from body, which may be on the ground or carried.
  *
  *  Output: ->actor if successful, else nullptr.
  */
@@ -4574,10 +4574,12 @@ Actor* Actor::resurrect(Dead_body* body    // Must be this actor's body.
 ) {
 	Tile_coord pos;
 	if (body) {
-		if (body->get_owner() ||    // Must be on ground.
-			npc_num <= 0 || gwin->get_body(npc_num) != body) {
+		if (npc_num <= 0 || gwin->get_body(npc_num) != body) {
 			return nullptr;
 		}
+		// SI's monks also revive whoever the party carries in a pack.
+		// Put them next to the one who holds the body.
+		const Game_object* holder = body->get_owner() ? body->get_outermost() : nullptr;
 		gwin->set_body(npc_num, nullptr);    // Clear from gwin's list.
 		Game_object* item;                   // Get back all the items.
 		while ((item = body->get_objects().get_first()) != nullptr) {
@@ -4587,6 +4589,12 @@ Actor* Actor::resurrect(Dead_body* body    // Must be this actor's body.
 		}
 		gwin->add_dirty(body);    // Need to repaint here.
 		pos = body->get_tile();
+		if (holder) {
+			pos = Map_chunk::find_spot(holder->get_tile(), 3, get_shapenum(), 0, 1);
+			if (pos.tx == -1) {
+				pos = holder->get_tile();
+			}
+		}
 		body->remove_this();    // Remove and delete body.
 	} else {
 		pos = Tile_coord(-1, -1, 0);
