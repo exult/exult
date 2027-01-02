@@ -2598,6 +2598,13 @@ void Game_window::schedule_npcs(
 		if (!npc) {
 			continue;
 		}
+		// Don't stop path_run_usecode unless it is done: the script goes on when
+		// they arrive. They get their new schedule at the next hour.
+		Actor_action*              action = npc->get_action();
+		If_else_path_actor_action* path   = action ? action->as_usecode_path() : nullptr;
+		if (path && !path->is_done()) {
+			continue;
+		}
 		// Don't want companions leaving.
 		if (npc->get_schedule_type() != Schedule::wait
 			&& (npc->get_schedule_type() != Schedule::combat || npc->get_target() == nullptr)) {
